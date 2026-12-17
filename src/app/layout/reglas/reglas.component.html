@@ -1,0 +1,18 @@
+<summary class="px-4 py-2.5 font-bold text-slate-900 cursor-pointer select-none">📘 Reglas de marcación y turnos</summary>
+<div class="px-4 pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+  <ul class="space-y-1.5 list-disc pl-4">
+    <li><strong>Turnos por día:</strong> el turno puede variar cada día según la programación; si no hay programación se usa el turno base.</li>
+    <li><strong>Turnos sin refrigerio:</strong> la 2.ª marcación es la Salida; se reporta solo si marcan entre 12:00 PM y 04:00 PM.</li>
+    <li><strong>Refrigerio (turnos de mañana):</strong> ingreso máx. 03:00 PM, duración máx. 60 min y regreso antes de 04:00 PM. Alerta si excede.</li>
+    <li><strong>Refrigerio (turnos que inician desde 12:00):</strong> solo se controla la duración máx. de 60 min.</li>
+    <li><strong>Turnos que terminan a medianoche</strong> (ej. 16:00-00:00): la salida corresponde al día siguiente.</li>
+  </ul>
+  <table class="w-full text-[11px] border border-slate-200 self-start">
+    <tbody>
+      <tr class="border-b"><td class="px-2 py-1 font-bold bg-slate-50">Marcación 01</td><td class="px-2 py-1">Ingreso horario laboral</td></tr>
+      <tr class="border-b"><td class="px-2 py-1 font-bold bg-amber-50">Marcación 02</td><td class="px-2 py-1">Ingreso a refrigerio</td></tr>
+      <tr class="border-b"><td class="px-2 py-1 font-bold bg-amber-50">Marcación 03</td><td class="px-2 py-1">Salida de refrigerio</td></tr>
+      <tr><td class="px-2 py-1 font-bold bg-slate-50">Marcación 04</td><td class="px-2 py-1">Salida horario laboral</td></tr>
+    </tbody>
+  </table>
+</div>

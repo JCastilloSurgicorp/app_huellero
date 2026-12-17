@@ -1,0 +1,65 @@
+
+<div class="w-full mx-auto space-y-5">   <!-- ancho completo: se ajusta a la pantalla -->
+
+  <!-- Cabecera Superior conectada en vivo a la API Django de Jairo -->
+  <header app-cabecera class="bg-slate-900 text-white rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4"></header>
+
+  <!-- Barra de Navegación + Filtro por Razón Social y Sede -->
+  <nav app-navegacion class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2.5"></nav>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 1: KPIS DEL DÍA + TABLA DE 04 MARCACIONES POR COLABORADOR  -->
+  <!-- ================================================================== -->
+  <div app-dashboard id="tab-dashboard" class="space-y-4"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 2: GESTIÓN DE EMPLEADOS (SIN COLUMNA FIJA SEDE / TURNO)    -->
+  <!-- ================================================================== -->
+  <div app-empleados id="tab-empleados" class="hidden grid grid-cols-1 lg:grid-cols-4 gap-4"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 3: REGLAS DE TURNO (T1-T6) Y CALENDARIO DE 52 SEMANAS      -->
+  <!-- ================================================================== -->
+  <div app-horarios id="tab-horarios" class="hidden space-y-5"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 4: ASIGNACIÓN DE TURNOS POR COLABORADOR (CALENDARIO 53 SEM.) -->
+  <!-- El turno de cada día define la tardanza, horas y sobretiempo        -->
+  <!-- ================================================================== -->
+  <div app-asignacion id="tab-asignacion" class="hidden space-y-5"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 5: TABLERO DE TARDANZAS Y RÉCORD DEL MES                    -->
+  <!-- ================================================================== -->
+  <div app-tardanzas id="tab-tardanzas" class="hidden space-y-4"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 6: POR VALIDAR (sobretiempo y sin marcación · HU_ValidacionJornada) -->
+  <!-- ================================================================== -->
+  <div app-validar id="tab-validar" class="hidden space-y-4"></div>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 8: EMERGENCIAS (cronograma nocturno · HU_CronogramaEmergencia) -->
+  <!-- Solo informativa: no interviene en turnos, marcaciones ni reportes   -->
+  <!-- ================================================================== -->
+  <div app-emergencias id="tab-emergencias" class="hidden space-y-4"></div>
+
+  <dialog app-dialogo-whatsapp id="eme-dlg-wa" class="rounded-2xl p-5 text-slate-800" style="width:min(560px,94vw);margin:auto;border:0"></dialog>
+
+  <dialog app-dialogo-publicar id="eme-dlg-imp" class="rounded-2xl p-5 text-slate-800" style="width:min(760px,94vw);margin:auto;border:0"></dialog>
+
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 4: EXPORTACIÓN DE REPORTES RRHH                            -->
+  <!-- ================================================================== -->
+  <div app-reportes id="tab-reportes" class="hidden space-y-4"></div>
+
+  <!-- Reglas de marcación (al final de la página, plegadas) -->
+  <details app-reglas class="bg-white border border-slate-200 rounded-xl shadow-sm text-xs text-slate-700"></details>
+
+</div>
+
+<!-- Inicio de sesión: cada jefe entra con su usuario de Django -->
+<div app-login id="pantalla-login" class="hidden fixed inset-0 z-50 bg-slate-900/90 flex items-center justify-center p-4"></div>
+
+<!-- Vista previa antes de guardar la programación subida en Excel -->
+<div app-modal-importacion id="modal-importacion" class="hidden fixed inset-0 z-40 bg-slate-900/70 flex items-center justify-center p-4"></div>

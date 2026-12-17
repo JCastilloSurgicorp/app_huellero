@@ -1,0 +1,48 @@
+<div class="flex flex-wrap gap-2">
+  <button onclick="cambiarTab('dashboard')" id="tab-btn-dashboard" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">
+    📊 1. KPIs del Día
+  </button>
+  <button onclick="cambiarTab('empleados')" id="tab-btn-empleados" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    👥 2. Registro de Colaborador
+  </button>
+  <button onclick="cambiarTab('horarios')" id="tab-btn-horarios" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    ⏰ 3. Creación de Turnos
+  </button>
+  <button onclick="cambiarTab('asignacion')" id="tab-btn-asignacion" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    📅 4. Programación de Turnos
+  </button>
+  <button onclick="cambiarTab('tardanzas')" id="tab-btn-tardanzas" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    🏆 5. Tardanzas y Récord
+  </button>
+  <button onclick="cambiarTab('validar')" id="tab-btn-validar" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    ✅ 6. Por Validar <span id="badge-por-validar" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
+  </button>
+  <button onclick="cambiarTab('reportes')" id="tab-btn-reportes" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    📥 7. Reportería
+  </button>
+  <button onclick="cambiarTab('emergencias')" id="tab-btn-emergencias" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">
+    🚨 8. Emergencias
+  </button>
+</div>
+
+<div class="flex flex-wrap items-center gap-4 pt-1.5 border-t border-slate-100">
+  <div class="flex items-center gap-2">
+    <span class="text-xs font-bold text-slate-600">Razón Social:</span>
+    <select id="filtro-razon-global" onchange="cambiarFiltroRazonSocial(this.value)" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-900 text-xs font-bold">
+      <option value="TODAS">🏢 Todas las Empresas (4)</option>
+      <option value="SURGICORP S.R.L.">SURGICORP S.R.L.</option>
+      <option value="BIOPRO PERU S.R.L.">BIOPRO PERU S.R.L.</option>
+      <option value="MCKINSEY MEDICA S.R.L.">MCKINSEY MEDICA S.R.L.</option>
+      <option value="RR MEDICAL S.R.L.">RR MEDICAL S.R.L.</option>
+    </select>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <span class="text-xs font-bold text-slate-600">Sede:</span>
+    <select id="filtro-sede-global" onchange="cambiarFiltroSede(this.value)" class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-900 text-xs font-bold">
+      <option value="TODAS">📍 Todas las Sedes (2)</option>
+      <option value="Caminitos">Caminitos</option>
+      <option value="Batallón">Batallón</option>
+    </select>
+  </div>
+</div>

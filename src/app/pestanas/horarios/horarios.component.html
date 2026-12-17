@@ -1,0 +1,63 @@
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-sm">
+    <h3 id="hor-form-titulo" class="font-bold text-sm text-slate-900">Agregar Regla de Turno</h3>
+    <form id="form-horario" onsubmit="guardarNuevoHorario(event)" class="space-y-2.5 text-xs">
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="font-bold block mb-1">Código *</label>
+          <input id="hor-codigo" type="text" value="T7" required class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold" />
+        </div>
+        <div class="col-span-2">
+          <label class="font-bold block mb-1">Nombre *</label>
+          <input id="hor-nombre" type="text" required placeholder="Ej: Turno Ext. 04" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-bold block mb-1">Hr. Ingreso (Marc. 01) *</label>
+          <input id="hor-entrada" type="time" value="08:00" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Hr. Salida (Marc. 04) *</label>
+          <input id="hor-salida" type="time" value="18:00" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="font-bold block mb-1">¿Tiene Refrigerio?</label>
+          <select id="hor-tiene-ref" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="SI">Sí (1:00h)</option>
+            <option value="NO">No</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Tolerancia (min) *</label>
+          <input id="hor-tolerancia" type="number" value="5" required class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+      </div>
+      <button id="hor-btn-guardar" type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 text-white font-bold">+ Guardar Regla de Turno</button>
+      <button id="hor-btn-cancelar" type="button" onclick="cancelarEdicionHorario()" class="hidden w-full py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">Cancelar edición</button>
+    </form>
+  </div>
+
+  <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+    <div class="p-4 border-b border-slate-200">
+      <h3 class="font-bold text-sm text-slate-900">Turnos registrados</h3>
+    </div>
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-100 text-slate-600 uppercase font-bold border-b border-slate-200">
+        <tr>
+          <th class="px-3 py-2.5">Código</th>
+          <th class="px-3 py-2.5">Nombre</th>
+          <th class="px-3 py-2.5 text-center">Hr. de Ingreso</th>
+          <th class="px-3 py-2.5 text-center">Hr. de Salida</th>
+          <th class="px-3 py-2.5 text-center">Hr. Refrigerio</th>
+          <th class="px-3 py-2.5 text-center">Horas Totales</th>
+          <th class="px-3 py-2.5 text-center">Tolerancia</th>
+          <th class="solo-admin hidden px-3 py-2.5 text-center">Editar</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-horarios-body" class="divide-y divide-slate-200"></tbody>
+    </table>
+  </div>
+</div>

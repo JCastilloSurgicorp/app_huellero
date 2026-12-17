@@ -1,0 +1,78 @@
+<div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-sm">
+  <div class="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+    <div>
+      <h3 class="font-bold text-base text-slate-900">Centro de Reportería RRHH</h3>
+      <p class="text-xs text-slate-500">Respeta los filtros globales de <strong>Razón Social</strong> y <strong>Sede</strong>. Tardanza, horas y sobretiempo se calculan con el turno asignado a cada día (pestaña 4).</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <label class="font-bold text-slate-700">Desde:</label>
+      <input id="rep-desde" type="date" onchange="renderizarReporteColaborador()" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+      <label class="font-bold text-slate-700">Hasta:</label>
+      <input id="rep-hasta" type="date" onchange="renderizarReporteColaborador()" class="px-2.5 py-1.5 rounded-lg border border-slate-300" />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-slate-900">01 · Reporte General de Asistencia</div>
+      <p class="text-slate-500">Las 04 marcaciones por día, turno, tardanza, horas trabajadas, sobretiempo y alertas.</p>
+      <button onclick="reporteGeneral()" class="w-full py-2 rounded-lg bg-emerald-600 text-white font-bold">📥 Excel (.CSV)</button>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-rose-700">02 · Reporte de Tardanzas</div>
+      <p class="text-slate-500">Solo marcaciones que superaron la tolerancia; minutos contados desde la hora oficial de ingreso.</p>
+      <button onclick="reporteTardanzas()" class="w-full py-2 rounded-lg bg-rose-600 text-white font-bold">📥 Excel (.CSV)</button>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-amber-700">03 · Reporte de Alertas de Refrigerio</div>
+      <p class="text-slate-500">Exceso de 60 min, ingreso después de 03:00 PM y turnos sin refrigerio que marcaron en el umbral.</p>
+      <button onclick="reporteRefrigerio()" class="w-full py-2 rounded-lg bg-amber-600 text-white font-bold">📥 Excel (.CSV)</button>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-slate-700">04 · Sin Marcación (por validar)</div>
+      <p class="text-slate-500">Días con turno asignado sin Marcación 01 (ingreso).</p>
+      <button onclick="reporteFaltas()" class="w-full py-2 rounded-lg bg-slate-700 text-white font-bold">📥 Excel (.CSV)</button>
+    </div>
+    <div class="border border-slate-200 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-emerald-700">05 · Reporte de Horas de Sobretiempo</div>
+      <p class="text-slate-500">Permanencia después de la hora oficial. <strong>Solo suma lo aprobado por la jefatura</strong> en "6. Por Validar" (desde 15 min). Incluye el <strong>ingreso anticipado (≥ 30 min)</strong> aprobado.</p>
+      <button onclick="reporteSobretiempo()" class="w-full py-2 rounded-lg bg-emerald-700 text-white font-bold">📥 Excel (.CSV)</button>
+    </div>
+    <div class="border-2 border-indigo-300 bg-indigo-50/50 rounded-xl p-3 space-y-2">
+      <div class="font-extrabold text-indigo-800">06 · Reporte por Colaborador</div>
+      <p class="text-slate-500">Detalle diario de un colaborador o resumen de todos: tardanzas, faltas, horas trabajadas y sobretiempo.</p>
+      <a href="#reporte-colaborador" class="block text-center w-full py-2 rounded-lg bg-indigo-600 text-white font-bold">👇 Ver abajo</a>
+    </div>
+  </div>
+</div>
+
+<!-- 06 · REPORTE POR COLABORADOR (vista previa + CSV + PDF) -->
+<div id="reporte-colaborador" class="bg-white border border-slate-200 rounded-xl p-5 space-y-3 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h3 class="font-bold text-sm text-slate-900">06 · Reporte por Colaborador y Horas de Sobretiempo</h3>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <label class="font-bold text-slate-700">Año:</label>
+      <select id="rep06-anio" onchange="renderizarReporteColaborador()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"></select>
+      <label class="font-bold text-slate-700">Mes:</label>
+      <select id="rep06-mes" onchange="renderizarReporteColaborador()" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-950 font-bold">
+        <option value="-1">📅 Todo el año (sumado por mes)</option>
+        <option value="0">Enero</option>
+        <option value="1">Febrero</option>
+        <option value="2">Marzo</option>
+        <option value="3">Abril</option>
+        <option value="4">Mayo</option>
+        <option value="5">Junio</option>
+        <option value="6">Julio</option>
+        <option value="7">Agosto</option>
+        <option value="8">Septiembre</option>
+        <option value="9">Octubre</option>
+        <option value="10">Noviembre</option>
+        <option value="11">Diciembre</option>
+      </select>
+      <select id="rep-colaborador" onchange="renderizarReporteColaborador()" class="px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-950 font-bold"></select>
+      <button onclick="exportarReporteColaborador()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">📥 Excel (.CSV)</button>
+      <button onclick="imprimirReporteColaborador()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold">🖨️ PDF</button>
+    </div>
+  </div>
+  <div id="rep-colaborador-contenido" class="overflow-x-auto"></div>
+</div>

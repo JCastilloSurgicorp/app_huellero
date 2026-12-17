@@ -1,0 +1,34 @@
+<div class="flex items-center gap-3">
+  <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow p-1.5">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="w-8 h-8">
+      <g stroke="#000000" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 26C17.5 15.5 24.2 10 32 10C39.8 10 46.5 15.5 50 26" />
+        <path d="M11 33C11 19.8 20.4 15.5 32 15.5C43.6 15.5 53 19.8 53 33C53 38.5 51.8 43.8 49.5 48.5" />
+        <path d="M16.5 46.5C15.2 42.2 14.8 37.5 15.5 32.5C16.8 23.8 23.5 20.5 32 20.5C40.5 20.5 47 24.5 47.5 33.5C47.8 39.2 46.2 45.2 43.2 51.5" />
+        <path d="M21.5 52C19.8 46.5 19.5 40.2 20.5 34C21.5 27.8 26.2 25.5 32 25.5C37.8 25.5 42.2 28.5 42.2 34.8C42.2 40.5 40.5 46.8 37.2 53.5" />
+        <path d="M26.5 55C25.2 48.5 25.2 41.5 26.2 35.5C26.9 31.8 29.2 30.2 32 30.2C34.8 30.2 36.8 32.2 36.8 36C36.8 41.5 35.2 48.2 31.8 55.5" />
+        <path d="M31.5 35.5C31.5 41.2 30.2 47.5 27.5 54" />
+      </g>
+    </svg>
+  </div>
+  <div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="font-bold text-base">Control de Asistencia · Grupo Corporativo</h1>
+      <span id="estado-api-badge" class="px-2.5 py-0.5 rounded-full bg-slate-500/20 text-slate-300 border border-slate-500/40 text-xs font-bold">
+        ● Conectando…
+      </span>
+    </div>
+    <p class="text-xs text-slate-400 mt-0.5">
+      <span id="info-sesion">Sin sesión</span>
+    </p>
+  </div>
+</div>
+
+<div class="flex items-center gap-2">
+  <button onclick="sincronizarDesdeApiJairo()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+    🔄 Actualizar datos
+  </button>
+  <button onclick="cerrarSesion()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-800 text-slate-200 border border-slate-700 text-xs font-bold transition">
+    ⎋ Cerrar sesión
+  </button>
+</div>

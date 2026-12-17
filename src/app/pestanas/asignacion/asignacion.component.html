@@ -1,0 +1,152 @@
+
+<!-- PROGRAMACIÓN MENSUAL POR JEFATURA → ÁREA (todo se guarda en Django · HU_AsignacionTurno) -->
+<div class="bg-white border-2 border-indigo-600 rounded-xl p-4 space-y-4 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+    <div>
+      <h3 class="font-bold text-sm text-slate-900">Programación Mensual de Turnos por Jefatura</h3>
+      <p class="text-xs text-slate-600 mt-0.5">
+        Cada jefatura programa a sus colaboradores, agrupados por área. Cada cambio se guarda al instante en Django.
+        <strong>Celda vacía</strong> = turno base del colaborador · <strong>Domingo vacío</strong> = no labora.
+      </p>
+      <p id="estado-sync-turnos" class="text-[11px] font-bold mt-1 text-slate-500">Los turnos se guardan en Django (HU_AsignacionTurno) y se ven igual desde cualquier PC.</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold text-slate-700">Jefatura:</span>
+        <select id="prog-jefatura" onchange="document.getElementById('prog-area').value='TODAS'; renderizarProgramacionMensual()" class="px-3 py-1.5 rounded-lg border-2 border-indigo-400 bg-indigo-50 text-indigo-950 font-extrabold"></select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold text-slate-700">Área:</span>
+        <select id="prog-area" onchange="renderizarProgramacionMensual()" class="px-3 py-1.5 rounded-lg border border-indigo-300 bg-white font-bold">
+          <option value="TODAS">Todas las áreas</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold text-slate-700">Mes:</span>
+        <select id="prog-mes" onchange="renderizarProgramacionMensual()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+          <option value="0">Enero</option>
+          <option value="1">Febrero</option>
+          <option value="2">Marzo</option>
+          <option value="3">Abril</option>
+          <option value="4">Mayo</option>
+          <option value="5">Junio</option>
+          <option value="6">Julio</option>
+          <option value="7">Agosto</option>
+          <option value="8">Septiembre</option>
+          <option value="9">Octubre</option>
+          <option value="10" selected>Noviembre</option>
+          <option value="11">Diciembre</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div id="resumen-programacion" class="flex flex-wrap items-center gap-2 font-semibold text-slate-700"></div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button onclick="descargarFormatoProgramacion()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow transition">
+        📥 1. Descargar formato del mes (Excel)
+      </button>
+      <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow transition inline-flex items-center gap-1.5">
+        <span>📤 2. Subir formato llenado</span>
+        <input type="file" accept=".csv,.txt" onchange="importarFormatoProgramacion(event)" class="hidden" />
+      </label>
+    </div>
+  </div>
+
+  <div class="overflow-auto max-h-[560px] border border-slate-300 rounded-xl" id="contenedor-programacion-mensual"></div>
+</div>
+
+<details class="bg-white border border-slate-200 rounded-xl shadow-sm">
+  <summary class="cursor-pointer px-4 py-3 text-sm font-bold text-slate-700">📆 Vista anual por colaborador (53 semanas) · opcional</summary>
+<div class="bg-white border border-slate-200 rounded-xl p-4 space-y-4 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+    <div>
+      <h3 class="font-bold text-sm text-slate-900">Calendario Anual de Turnos por las 53 Semanas del Año</h3>
+      <p class="text-xs text-slate-500">Clasificado por Semana (<code>Semana 01</code> a <code>Semana 53</code>). Los días <strong>Domingo</strong> están vacíos por defecto y al final se suman las <strong>Horas de la Semana</strong>.</p>
+      
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-700">Año:</span>
+        <select id="cal-anio" onchange="cambiarFiltroCalendario()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold">
+          <option value="2026" selected>2026</option>
+          <option value="2027">2027</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-700">Mes:</span>
+        <select id="cal-mes" onchange="cambiarFiltroCalendario()" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs font-bold">
+          <option value="-1">📅 Todas las 53 Semanas del Año</option>
+          <option value="0">Enero</option>
+          <option value="1">Febrero</option>
+          <option value="2">Marzo</option>
+          <option value="3">Abril</option>
+          <option value="4">Mayo</option>
+          <option value="5">Junio</option>
+          <option value="6">Julio</option>
+          <option value="7">Agosto</option>
+          <option value="8">Septiembre</option>
+          <option value="9">Octubre</option>
+          <option value="10" selected>Noviembre</option>
+          <option value="11">Diciembre</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-700">Colaborador:</span>
+        <select id="prog-empleado" onchange="renderizarMatrizSemanal()" class="px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-950 text-xs font-bold"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra para asignar por mes el turno (con Domingos por defecto vacíos y rango de horario visible) -->
+  <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="font-extrabold text-indigo-950">⚡ Asignar Turno por Mes:</span>
+      <div class="flex items-center gap-1.5">
+        <label class="font-semibold text-slate-700">Lun a Vie:</label>
+        <select id="masivo-lunvie" class="px-2.5 py-1 rounded border border-slate-300 bg-white font-mono font-bold">
+          <option value="">-- Vacío --</option>
+          <option value="T1">T1 (07:00 - 17:00)</option>
+          <option value="T2" selected>T2 (08:00 - 18:00)</option>
+          <option value="T3">T3 (09:00 - 19:00)</option>
+          <option value="T4">T4 (15:00 - 23:00)</option>
+          <option value="T5">T5 (08:00 - 12:00)</option>
+          <option value="T6">T6 (10:00 - 14:00)</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="font-semibold text-slate-700">Sábados:</label>
+        <select id="masivo-sabado" class="px-2.5 py-1 rounded border border-slate-300 bg-white font-mono font-bold">
+          <option value="">-- Vacío --</option>
+          <option value="T5" selected>T5 (08:00 - 12:00)</option>
+          <option value="T6">T6 (10:00 - 14:00)</option>
+          <option value="T1">T1 (07:00 - 17:00)</option>
+          <option value="T2">T2 (08:00 - 18:00)</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <label class="font-semibold text-rose-700">Domingos:</label>
+        <select id="masivo-domingo" class="px-2.5 py-1 rounded border border-rose-200 bg-white font-mono font-bold text-rose-700">
+          <option value="" selected>-- Vacío (Por defecto) --</option>
+          <option value="T1">T1 (07:00 - 17:00)</option>
+          <option value="T2">T2 (08:00 - 18:00)</option>
+          <option value="T3">T3 (09:00 - 19:00)</option>
+          <option value="T4">T4 (15:00 - 23:00)</option>
+          <option value="T5">T5 (08:00 - 12:00)</option>
+          <option value="T6">T6 (10:00 - 14:00)</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="aplicarTurnoMasivoAlMes()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow transition">
+      Aplicar Turno al Mes / Año Seleccionado
+    </button>
+  </div>
+
+  <div class="overflow-x-auto max-h-[540px] overflow-y-auto border border-slate-300 rounded-xl" id="contenedor-matriz-semanal"></div>
+</div>
+</details>

@@ -1,0 +1,30 @@
+# Dependencias y compilados
+/node_modules
+/dist
+/.angular
+/out-tsc
+npm-debug.log*
+
+# Configuración local y datos del personal (el repositorio es PÚBLICO)
+.env
+.env.*
+!.env.example
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.docx
+*.doc
+*.pdf
+*.sql
+*.bak
+respaldo/
+backups/
+
+# Editores y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+.vercel

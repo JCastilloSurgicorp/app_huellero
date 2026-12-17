@@ -1,0 +1,36 @@
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-end gap-3">
+  <div class="w-full">
+    <h3 class="font-bold text-base text-slate-900">✅ Por Validar</h3>
+    <p class="text-xs text-slate-500">
+      <strong>Sobretiempo:</strong> permanencia de 15 min o más después de la salida del turno, o día libre trabajado. Solo lo aprobado cuenta como sobretiempo en los reportes (RIT art. 23).
+      <strong>Sin marcación:</strong> día con turno sin marcación válida; no es falta automática, la jefatura decide (RIT art. 19).
+      <span class="val-nuevos hidden"><strong>Ingreso anticipado:</strong> 30 min o más antes de la hora; suma solo lo aprobado.
+      <strong>Salida anticipada:</strong> 30 min o más antes de la hora; se descuenta solo si fue sin permiso.
+      <strong>Falta marca de salida:</strong> la jefatura confirma las horas trabajadas.</span>
+      <strong>Compensa saldo:</strong> la salida o el día de descanso se descuenta de las horas a favor del colaborador.
+    </p>
+  </div>
+  <label class="text-xs font-bold text-slate-700">Mes
+    <input id="val-mes" type="month" onchange="cambiarMesValidar()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+  </label>
+  <label class="text-xs font-bold text-slate-700">Jefatura
+    <select id="val-jefatura" onchange="renderizarValidaciones()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></select>
+  </label>
+  <label class="text-xs font-bold text-slate-700">Área
+    <select id="val-area" onchange="renderizarValidaciones()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></select>
+  </label>
+  <label class="text-xs font-bold text-slate-700">Tipo
+    <select id="val-tipo" onchange="renderizarValidaciones()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+      <option value="TODOS">Todos</option><option value="SOBRETIEMPO">⏰ Sobretiempo</option><option value="SIN_MARCACION">⚠️ Sin marcación</option>
+      <option value="INGRESO_ANTICIPADO" class="val-nuevos hidden">🌅 Ingreso anticipado</option><option value="SALIDA_ANTICIPADA" class="val-nuevos hidden">🚪 Salida anticipada</option><option value="SIN_SALIDA" class="val-nuevos hidden">❓ Falta marca de salida</option>
+    </select>
+  </label>
+  <label class="text-xs font-bold text-slate-700">Estado
+    <select id="val-estado" onchange="renderizarValidaciones()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+      <option value="PENDIENTES">Pendientes</option><option value="VALIDADOS">Validados</option><option value="TODOS">Todos</option>
+    </select>
+  </label>
+  <button onclick="aprobarSeleccionados()" class="ml-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✅ Aprobar seleccionados</button>
+</div>
+<div id="val-resumen" class="flex flex-wrap gap-2 text-xs"></div>
+<div id="val-tabla" class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-x-auto"></div>

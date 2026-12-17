@@ -1,0 +1,12 @@
+<div class="bg-white rounded-2xl shadow-2xl p-5 w-full max-w-2xl space-y-4">
+  <div class="flex items-center justify-between">
+    <h3 class="font-extrabold text-slate-900">Revisión del formato subido</h3>
+    <button onclick="cerrarModalImportacion()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">✕</button>
+  </div>
+  <div id="imp-resumen"></div>
+  <div id="imp-errores" class="max-h-64 overflow-y-auto text-[11px] text-rose-900 bg-rose-50/40 border border-slate-200 rounded-lg p-3 space-y-0.5"></div>
+  <div class="flex justify-end gap-2">
+    <button onclick="cerrarModalImportacion()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold">Cancelar</button>
+    <button id="imp-confirmar" onclick="confirmarImportacion()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-bold">Guardar en Django</button>
+  </div>
+</div>

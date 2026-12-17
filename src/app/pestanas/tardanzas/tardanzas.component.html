@@ -1,0 +1,56 @@
+<div id="tar-tip" class="fixed z-50 hidden pointer-events-none bg-slate-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg max-w-xs"></div>
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-end gap-3">
+  <div class="w-full">
+    <h3 class="font-bold text-base text-slate-900">🏆 Tardanzas y Récord del Mes</h3>
+    <p class="text-xs text-slate-500">Se calcula con las marcaciones, la programación de turnos (pestaña 4), descansos y vacaciones aprobadas. Respeta los filtros de Razón Social y Sede.</p>
+  </div>
+  <label class="text-xs font-bold text-slate-700">Mes
+    <input id="tar-mes" type="month" onchange="cambiarMesTardanzas()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300" />
+  </label>
+  <label class="text-xs font-bold text-slate-700">Jefatura
+    <select id="tar-jefatura" onchange="renderizarTardanzas()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></select>
+  </label>
+  <label class="text-xs font-bold text-slate-700">Área
+    <select id="tar-area" onchange="renderizarTardanzas()" class="block mt-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></select>
+  </label>
+  <button onclick="exportarRecordMes()" class="ml-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">⬇ Exportar Excel</button>
+</div>
+
+<div id="tar-kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <h4 class="font-extrabold text-sm text-slate-900">🏆 Cuadro de honor</h4>
+    <p class="text-[11px] text-slate-500 mb-3">0 tardanzas y 0 días sin marcación en el mes · ordenado por días trabajados</p>
+    <ol id="tar-honor" class="space-y-1.5 text-xs"></ol>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm lg:col-span-2">
+    <h4 class="font-extrabold text-sm text-slate-900">⏰ Más minutos de tardanza en el mes</h4>
+    <p class="text-[11px] text-slate-500 mb-3">Barra = minutos acumulados · al lado: nº de tardanzas</p>
+    <div id="tar-ranking" class="space-y-1.5"></div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <h4 class="font-extrabold text-sm text-slate-900">% de puntualidad por área</h4>
+    <p class="text-[11px] text-slate-500 mb-3">Días puntuales ÷ (puntuales + tardanzas + sin marcación). Descansos, feriados y vacaciones no cuentan. Línea punteada = meta <span class="tar-meta"></span> %</p>
+    <div id="tar-areas" class="space-y-2"></div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <h4 class="font-extrabold text-sm text-slate-900">Tardanzas por día</h4>
+    <p class="text-[11px] text-slate-500 mb-3">Para ver los días críticos del mes</p>
+    <svg id="tar-dias" viewBox="0 0 560 200" class="w-full" style="height:200px"></svg>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+  <div class="flex flex-wrap items-center gap-3 mb-3">
+    <div class="mr-auto">
+      <h4 class="font-extrabold text-sm text-slate-900">🗓️ Récord del mes por colaborador</h4>
+      <p class="text-[11px] text-slate-500">Cada cuadro es un día. Pasa el mouse para ver el turno, la hora de ingreso y los minutos de tardanza.</p>
+    </div>
+    <div id="tar-leyenda" class="flex flex-wrap gap-3 text-[11px] font-bold text-slate-600"></div>
+  </div>
+  <div class="overflow-x-auto"><table id="tar-heat" class="text-xs"></table></div>
+</div>

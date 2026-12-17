@@ -1,0 +1,14 @@
+<div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h2 class="font-bold text-base text-slate-900">🚨 Cronograma y directorio de emergencias</h2>
+    <p class="text-xs text-slate-500">Solo informativo: no afecta turnos ni asistencia.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <select id="eme-periodo" aria-label="Periodo" onchange="emeSeleccionarPeriodo(this.value)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"></select>
+    <button onclick="descargarFormatoEmergencias()" class="solo-emergencias hidden px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">📄 1. Descargar formato</button>
+    <button onclick="document.getElementById('eme-archivo').click()" class="solo-emergencias hidden px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">⬆️ 2. Subir cronograma</button>
+    <input type="file" id="eme-archivo" accept=".xlsx" class="hidden" onchange="importarEmergencias(event)">
+  </div>
+</div>
+<div id="eme-ahora"></div>
+<div id="eme-bloques" class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr))"></div>

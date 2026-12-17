@@ -1,0 +1,17 @@
+<form onsubmit="iniciarSesion(event)" class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm space-y-4">
+  <div>
+    <h2 class="text-lg font-extrabold text-slate-900">Control de Asistencia</h2>
+    <p class="text-xs text-slate-500">Ingresa con tu usuario y contraseña de los aplicativos Surgicorp (Django).</p>
+  </div>
+  <div id="login-mensaje" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"></div>
+  <div>
+    <label class="text-xs font-bold block mb-1">Usuario</label>
+    <input id="login-usuario" type="text" required autocomplete="username" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+  </div>
+  <div>
+    <label class="text-xs font-bold block mb-1">Contraseña</label>
+    <input id="login-clave" type="password" required autocomplete="current-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+  </div>
+  <button id="login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow">Ingresar</button>
+  <p class="text-[11px] text-slate-400">Jefaturas ven solo a sus colaboradores. RRHH y Gerencia ven todo.</p>
+</form>
