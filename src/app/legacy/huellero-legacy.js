@@ -1382,15 +1382,19 @@ export function iniciarHuellero({ apiUrl }) {
     }
 
     function cambiarTab(tabId) {
-      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias'].forEach(t => {
+      if (tabId === 'roles' && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
+      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias', 'roles'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
-        document.getElementById('tab-btn-' + t).className = 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
+        const btn = document.getElementById('tab-btn-' + t);
+        btn.className = (btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ') : '') + 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
       });
       document.getElementById('tab-' + tabId).classList.remove('hidden');
-      document.getElementById('tab-btn-' + tabId).className = 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      const activo = document.getElementById('tab-btn-' + tabId);
+      activo.className = (activo.classList.contains('solo-admin') ? 'solo-admin ' : '') + 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
       if (tabId === 'tardanzas') renderizarTardanzas();
       if (tabId === 'validar') renderizarValidaciones();
       if (tabId === 'emergencias') renderizarEmergencias();
+      if (tabId === 'roles') window.dispatchEvent(new Event('huellero:roles'));   // pestaña Angular (fase 2)
     }
 
     // ===================== 5. TARDANZAS Y RÉCORD DEL MES =====================
@@ -2678,8 +2682,12 @@ export function iniciarHuellero({ apiUrl }) {
 
     // ===================== SESIÓN Y ROLES =====================
     // Cada jefe entra con su usuario de Django. Jefatura = EU_Area del usuario.
-    // Administradores (ven y editan todo): áreas RRHH y Gerencia, puestos de Gerente y tipo_usuario ADMIN en Django (HU_EmpleadoBiometrico).
+    // Administradores (ven y editan todo): áreas RRHH y Gerencia, puestos de Gerente, grupo GRUPO_ADMIN de Django
+    // y tipo_usuario ADMIN en Django (HU_EmpleadoBiometrico).
     const AREAS_ADMIN = ['RECURSOS HUMANOS', 'GERENCIA'];
+    // Grupos de Django (usuario, no ficha del huellero): sirven para quien no marca en el huellero
+    const GRUPO_ADMIN = 'HUELLERO ADMIN';
+    const GRUPO_EMERGENCIAS = 'HUELLERO EMERGENCIAS';
     // Permisos especiales y visibilidad por usuario: vienen de Django (tipo_usuario y jefaturas_visibles
     // del colaborador vinculado al usuario, HU_EmpleadoBiometrico) a través de /HU_EmpleadoBiometrico/me/.
     const puedeSubirEmergencias = () => Boolean(sesion && (sesion.esAdmin || sesion.tipoUsuario === 'EMERGENCIAS'));
@@ -2747,6 +2755,26 @@ export function iniciarHuellero({ apiUrl }) {
       }
     }
 
+    // Nombres (normalizados) de los grupos de Django del usuario. Si no se pueden leer, queda sin grupos.
+    async function leerGruposUsuario(userId) {
+      if (!userId) return [];
+      try {
+        const res = await fetch(`${API_URL}/users/${userId}/?format=json`, { headers: headersAuth() });
+        if (!res.ok) return [];
+        const ids = ((await res.json()).groups || []).map(g => {
+          if (g && typeof g === 'object') return String(g.id ?? '');
+          const m = String(g).match(/groups\/(\d+)/);
+          return m ? m[1] : String(g);
+        });
+        if (!ids.length) return [];
+        const grupos = await leerTodoDjango('groups');
+        return grupos.filter(g => ids.includes(String(g.id))).map(g => normTxt(g.name));
+      } catch (e) {
+        console.warn('⚠️ No se pudieron leer los grupos del usuario.', e);
+        return [];
+      }
+    }
+
     async function iniciarSesion(ev) {
       ev.preventDefault();
       const usuario = document.getElementById('login-usuario').value.trim();
@@ -2765,6 +2793,8 @@ export function iniciarHuellero({ apiUrl }) {
         const jef = (u.area_id && typeof u.area_id === 'object') ? u.area_id.nombre : (u.area_id || '');
         JWT_TOKEN = data.access;
         const perfil = await leerPerfilHuellero();
+        const grupos = await leerGruposUsuario(u.id);
+        if (perfil.tipo_usuario === 'NORMAL' && grupos.includes(GRUPO_EMERGENCIAS)) perfil.tipo_usuario = 'EMERGENCIAS';
         sesion = {
           username: u.username || usuario,
           nombre: u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || usuario,
@@ -2773,7 +2803,7 @@ export function iniciarHuellero({ apiUrl }) {
           puesto: u.puesto || '',
           esAdmin: AREAS_ADMIN.includes(normTxt(jef)) ||
                    PUESTOS_ADMIN.includes(normTxt(typeof u.puesto === 'object' && u.puesto ? u.puesto.nombre : u.puesto)) ||
-                   perfil.tipo_usuario === 'ADMIN',
+                   perfil.tipo_usuario === 'ADMIN' || grupos.includes(GRUPO_ADMIN),
           tipoUsuario: perfil.tipo_usuario,
           jefaturasVisibles: perfil.jefaturas_visibles || []
         };

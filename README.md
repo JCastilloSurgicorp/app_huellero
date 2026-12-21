@@ -41,6 +41,7 @@ src/app/
   layout/                    Cabecera, navegación, login, modal de importación, reglas
   pestanas/<pestaña>/        Una carpeta por pestaña (dashboard, empleados, horarios, asignacion,
                              tardanzas, validar, emergencias, reportes)
+  pestanas/roles/            Pestaña 9 · Roles: ya en fase 2 (servicio + signals, sin legacy)
   legacy/huellero-legacy.js  Lógica de la app (fase 1, ver abajo)
 src/environments/            apiUrl por entorno (vacía = mismo dominio)
 ```
@@ -71,6 +72,20 @@ vinculado al usuario (`HU_EmpleadoBiometrico.usuario_id`):
 | `jefaturas_visibles` | EU Áreas | Si tiene alguna, ve esas jefaturas en lugar de la de su usuario. |
 
 También son administradores los usuarios del área Recursos Humanos o Gerencia y los de puesto Gerente.
+
+Para quien no tiene ficha en el huellero (no marca), el rol se da con **grupos de Django** del usuario:
+
+| Grupo | Efecto |
+|---|---|
+| `Huellero Admin` | Igual que `ADMIN`: ve y edita todo. |
+| `Huellero Emergencias` | Igual que `EMERGENCIAS`: puede publicar el cronograma de la pestaña 8. |
+
+El front lee los grupos con `GET /users/<id>/` y `GET /groups/`. El cambio se ve al volver a iniciar sesión.
+
+Se asignan desde la pestaña **9. Roles** (solo administradores): crea los grupos que falten y agrega o
+quita usuarios de `Huellero`, `Huellero Admin` y `Huellero Emergencias`. Al guardar vuelve a leer al
+usuario y conserva sus grupos de otras aplicaciones. Necesita permisos de Django para ver y cambiar
+grupos y usuarios (`auth.view_group`, `auth.add_group`, `auth.view_user`, `auth.change_user`).
 Esos dos campos solo los puede cambiar un usuario staff (`is_staff`) o un `ADMIN` del Huellero,
 desde el admin de Django o la API.
 
