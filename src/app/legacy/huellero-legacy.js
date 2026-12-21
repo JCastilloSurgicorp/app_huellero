@@ -2693,21 +2693,31 @@ export function iniciarHuellero({ apiUrl }) {
     const puedeSubirEmergencias = () => Boolean(sesion && (sesion.esAdmin || sesion.tipoUsuario === 'EMERGENCIAS'));
     // Puestos con acceso a todas las áreas, sin importar su jefatura (ej. Gerente de Operaciones)
     const PUESTOS_ADMIN = ['GERENTE'];
+    // jefaturas_visibles puede llegar como IDs de EU_Area (3), nombres ('Atenciones') u objetos ({id, nombre})
+    function jefaturaVisible(j) {
+      if (j && typeof j === 'object') return { id: j.id ?? null, nombre: j.nombre || '' };
+      if (/^\d+$/.test(String(j).trim())) {
+        const id = Number(j);
+        const a = areasCatalogo.find(x => x.id === id);
+        return { id, nombre: a ? a.nombre : '' };
+      }
+      return { id: null, nombre: String(j || '') };
+    }
     function visibilidadSesion() {
-      const propias = (sesion && sesion.jefaturasVisibles) || [];
-      return { jefaturas: propias.length ? propias : [sesion ? sesion.jefatura : ''], areas: null };
+      const propias = ((sesion && sesion.jefaturasVisibles) || []).map(jefaturaVisible);
+      return { jefaturas: propias.length ? propias : [{ id: null, nombre: sesion ? sesion.jefatura : '' }], areas: null };
     }
     function puedeVerEmpleado(e) {
       if (!sesion || sesion.esAdmin) return true;
       const v = visibilidadSesion();
-      if (!v.jefaturas.some(j => normTxt(j) === normTxt(e.nombre_area))) return false;
+      if (!v.jefaturas.some(j => (j.id != null && String(j.id) === String(e.id_area)) || (j.nombre && normTxt(j.nombre) === normTxt(e.nombre_area)))) return false;
       // Filtro por área solo si se pudo leer el área de los usuarios (/users/); si no, queda la jefatura completa
       if (v.areas && (subAreasCatalogo.length || Object.keys(areaTextoPorNombre).length)) return v.areas.some(a => normTxt(a) === normTxt(e.area_texto));
       return true;
     }
     function textoVisibilidad() {
       const v = visibilidadSesion();
-      return v.jefaturas.join(', ') + (v.areas ? ` · ${v.areas.join(', ')}` : '');
+      return v.jefaturas.map(j => j.nombre || `Jefatura ${j.id}`).join(', ') + (v.areas ? ` · ${v.areas.join(', ')}` : '');
     }
     let sesion = null;              // { username, nombre, jefatura, area, puesto, esAdmin }
     let areaTextoPorNombre = {};    // "NOMBRES APELLIDOS" normalizado → área del usuario Django (ej. ALMACÉN INSTRUMENTALES)
@@ -2937,6 +2947,7 @@ export function iniciarHuellero({ apiUrl }) {
       else if (areas.status === 'rejected') console.warn('⚠️ EU_Area no disponible.', areas.reason);
       if (puestos.status === 'fulfilled' && puestos.value.length) puestosCatalogo = puestos.value.map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
       else if (puestos.status === 'rejected') console.warn('⚠️ EU_Puesto no disponible.', puestos.reason);
+      aplicarRolEnPantalla();   // la cabecera muestra el nombre de las jefaturas visibles que llegaron como ID
     }
 
     // ===================== PROGRAMACIÓN MENSUAL POR JEFATURA → ÁREA =====================
