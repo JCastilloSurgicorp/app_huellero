@@ -1082,8 +1082,18 @@ export function iniciarHuellero({ apiUrl }) {
       }
     }
 
+    // Año del panel mensual: es el mismo selector que el de la vista anual (cal-anio), solo que visible arriba
+    async function cambiarAnioProgramacion(valor) {
+      const cal = document.getElementById('cal-anio');
+      if (cal) cal.value = String(valor);
+      await cambiarFiltroCalendario();
+      renderizarProgramacionMensual();
+    }
+
     async function cambiarFiltroCalendario() {
       const anio = Number(document.getElementById('cal-anio').value || 2026);
+      const selProgAnio = document.getElementById('prog-anio');
+      if (selProgAnio) selProgAnio.value = String(anio);
       generar52Semanas(anio);
       renderizarMatrizSemanal();
       if (!aniosAsignacionCargados.has(anio)) {
@@ -3305,6 +3315,11 @@ export function iniciarHuellero({ apiUrl }) {
       const hoy = new Date();
       const selMes = document.getElementById('prog-mes');
       if (selMes) selMes.value = String(hoy.getMonth());
+      // Año actual en ambos selectores de año (si existe la opción)
+      ['cal-anio', 'prog-anio'].forEach(id => {
+        const s = document.getElementById(id);
+        if (s && [...s.options].some(o => o.value === String(hoy.getFullYear()))) s.value = String(hoy.getFullYear());
+      });
       if (leerSesionGuardada()) { aplicarRolEnPantalla(); sincronizarDesdeApiJairo(); }
       else mostrarLogin();
     })();
@@ -3323,6 +3338,7 @@ export function iniciarHuellero({ apiUrl }) {
     calcularHorasSemana,
     calcularRecordMes,
     cambiarFiltroCalendario,
+    cambiarAnioProgramacion,
     cambiarFiltroRazonSocial,
     cambiarFiltroSede,
     cambiarMesTardanzas,
