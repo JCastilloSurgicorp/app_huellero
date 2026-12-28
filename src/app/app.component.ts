@@ -15,6 +15,7 @@ import { DialogoWhatsappComponent } from './pestanas/emergencias/dialogo-whatsap
 import { DialogoPublicarComponent } from './pestanas/emergencias/dialogo-publicar/dialogo-publicar.component';
 import { ReportesComponent } from './pestanas/reportes/reportes.component';
 import { RolesComponent } from './pestanas/roles/roles.component';
+import { RemotoComponent } from './pestanas/remoto/remoto.component';
 import { ReglasComponent } from './layout/reglas/reglas.component';
 import { LoginComponent } from './layout/login/login.component';
 import { ModalImportacionComponent } from './layout/modal-importacion/modal-importacion.component';
@@ -37,6 +38,7 @@ import { ModalImportacionComponent } from './layout/modal-importacion/modal-impo
     DialogoPublicarComponent,
     ReportesComponent,
     RolesComponent,
+    RemotoComponent,
     ReglasComponent,
     LoginComponent,
     ModalImportacionComponent,

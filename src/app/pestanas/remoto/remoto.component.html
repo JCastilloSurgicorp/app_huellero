@@ -1,0 +1,97 @@
+<div class="max-w-md mx-auto space-y-4">
+
+  <!-- Reloj -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 text-center">
+    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">📍 Marcación remota</p>
+    <p class="text-4xl font-extrabold text-slate-900 tabular-nums mt-1">{{ relojTexto() }}</p>
+    <p class="text-sm text-slate-500 capitalize">{{ fechaTexto() }}</p>
+    <p class="text-[11px] text-slate-400 mt-1">La hora oficial de tu marcación la registra el servidor.</p>
+  </div>
+
+  <!-- Cámara -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-3 space-y-2">
+    <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-[4/3]">
+      <!-- El video siempre existe en la página: la cámara se le conecta al encender -->
+      <video #video autoplay playsinline muted class="w-full h-full object-cover" style="transform: scaleX(-1)"
+        [class.invisible]="camara() !== 'lista'"></video>
+      @if (camara() !== 'lista') {
+        <div class="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-slate-300">
+          @if (camara() === 'error') {
+            <span>📷 {{ errorCamara() }}</span>
+          } @else {
+            <span>📷 Encendiendo la cámara… acepta el permiso si el navegador lo pide.</span>
+          }
+        </div>
+      }
+    </div>
+    @if (camara() === 'error') {
+      <button type="button" (click)="iniciarCamara()" class="w-full py-2 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-50">
+        🔄 Reintentar cámara
+      </button>
+    }
+  </div>
+
+  <!-- Ubicación -->
+  <div class="bg-white border rounded-2xl shadow-sm p-3 text-sm flex items-start justify-between gap-3"
+    [class]="ubicacionVigente() ? 'border-emerald-200' : 'border-amber-200'">
+    @if (ubicacionVigente(); as u) {
+      <div>
+        <p class="font-bold text-emerald-800">✅ Ubicación lista</p>
+        <p class="text-xs text-slate-500">Precisión ± {{ u.precision | number: '1.0-0' }} m</p>
+      </div>
+      <a [href]="mapa(u)" target="_blank" rel="noopener" class="text-xs font-bold text-indigo-700 underline whitespace-nowrap">Ver en mapa</a>
+    } @else if (errorGps()) {
+      <div class="space-y-2 w-full">
+        <p class="text-amber-800 text-xs font-bold">📍 {{ errorGps() }}</p>
+        <button type="button" (click)="iniciarGps()" class="w-full py-2 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-50">
+          🔄 Reintentar ubicación
+        </button>
+      </div>
+    } @else {
+      <p class="text-amber-800 text-xs font-bold">📍 Obteniendo tu ubicación… acepta el permiso si el navegador lo pide.</p>
+    }
+  </div>
+
+  <!-- Botón -->
+  <button type="button" (click)="marcar()" [disabled]="!puedeMarcar()"
+    class="w-full py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-xl font-extrabold shadow-lg transition">
+    @if (enviando()) { Registrando… } @else { 👆 Marcar }
+  </button>
+  <p class="text-center text-xs text-slate-500 -mt-2">Siguiente: {{ siguiente() }}</p>
+
+  @if (mensaje(); as m) {
+    <div class="rounded-xl p-3 text-sm border flex items-center gap-3"
+      [class]="m.tipo === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
+      @if (m.tipo === 'ok' && ultimaFoto()) {
+        <img [src]="ultimaFoto()" alt="Foto de la marcación" class="w-14 h-14 rounded-lg object-cover" style="transform: scaleX(-1)" />
+      }
+      <span class="font-bold">{{ m.texto }}</span>
+    </div>
+  }
+
+  <!-- Marcaciones de hoy -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="font-bold text-sm text-slate-900">Mis marcaciones de hoy</h3>
+      <button type="button" (click)="cargarDelDia()" [disabled]="cargando()" class="text-xs font-bold text-indigo-700 disabled:opacity-50">🔄</button>
+    </div>
+    @if (cargando() && !marcaciones().length) {
+      <p class="text-xs text-slate-500">Cargando…</p>
+    } @else if (!marcaciones().length) {
+      <p class="text-xs text-slate-500">Aún no marcas hoy.</p>
+    } @else {
+      <ol class="space-y-1.5">
+        @for (m of marcaciones(); track m.id; let i = $index) {
+          <li class="flex items-center justify-between text-sm border-b border-slate-100 pb-1.5 last:border-0">
+            <span class="text-slate-600">{{ i + 1 }}. {{ etiqueta(i) }}</span>
+            <span class="font-extrabold text-slate-900 tabular-nums">{{ hora(m.fecha_servidor) }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+
+  <p class="text-[11px] text-slate-400 text-center">
+    Cada marcación guarda una foto tomada en el momento y tu ubicación, solo para el control de asistencia.
+  </p>
+</div>

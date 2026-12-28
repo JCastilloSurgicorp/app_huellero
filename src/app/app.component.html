@@ -5,7 +5,7 @@
   <header app-cabecera class="bg-slate-900 text-white rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4"></header>
 
   <!-- Barra de Navegación + Filtro por Razón Social y Sede -->
-  <nav app-navegacion class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2.5"></nav>
+  <nav app-navegacion id="barra-navegacion" class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2.5"></nav>
 
   <!-- ================================================================== -->
   <!-- PESTAÑA 1: KPIS DEL DÍA + TABLA DE 04 MARCACIONES POR COLABORADOR  -->
@@ -58,8 +58,14 @@
   <!-- ================================================================== -->
   <div app-roles id="tab-roles" class="hidden space-y-4"></div>
 
+  <!-- ================================================================== -->
+  <!-- PESTAÑA 10: MARCACIÓN REMOTA (foto + ubicación · HU_MarcacionRemota · fase 2) -->
+  <!-- Grupo "Huellero Remoto": quien solo está en ese grupo ve únicamente esta pestaña -->
+  <!-- ================================================================== -->
+  <div app-remoto id="tab-remoto" class="hidden space-y-4"></div>
+
   <!-- Reglas de marcación (al final de la página, plegadas) -->
-  <details app-reglas class="bg-white border border-slate-200 rounded-xl shadow-sm text-xs text-slate-700"></details>
+  <details app-reglas id="bloque-reglas" class="bg-white border border-slate-200 rounded-xl shadow-sm text-xs text-slate-700"></details>
 
 </div>
 

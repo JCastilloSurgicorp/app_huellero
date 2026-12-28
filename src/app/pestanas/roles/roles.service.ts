@@ -29,6 +29,7 @@ export const GRUPOS_HUELLERO = [
   { nombre: 'Huellero', efecto: 'Puede entrar al Huellero y leer los datos de su jefatura.' },
   { nombre: 'Huellero Admin', efecto: 'Administrador: ve y edita a todos los colaboradores.' },
   { nombre: 'Huellero Emergencias', efecto: 'Puede publicar el cronograma de la pestaña 8.' },
+  { nombre: 'Huellero Remoto', efecto: 'Marca a distancia con foto y ubicación (pestaña 10). Si no es jefe ni admin, solo ve esa pestaña.' },
 ];
 
 /** Grupos y usuarios de Django (pestaña Roles). Usa el token de la sesión del Huellero. */

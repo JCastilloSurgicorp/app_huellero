@@ -429,6 +429,7 @@ export function iniciarHuellero({ apiUrl }) {
     async function sincronizarDesdeApiJairo() {
       generar52Semanas(Number(document.getElementById('cal-anio').value || 2026));
       if (!JWT_TOKEN) { mostrarLogin(); return; }
+      if (sesion && sesion.soloRemoto) return;   // solo marca a distancia: no carga datos de nadie
       renderizarTodo();
       // Orden importante: catálogos → horarios → colaboradores → asistencias
       estadoConexion('cargando');
@@ -1392,15 +1393,21 @@ export function iniciarHuellero({ apiUrl }) {
     }
 
     function cambiarTab(tabId) {
+      if (sesion && sesion.soloRemoto) tabId = 'remoto';
       if (tabId === 'roles' && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
-      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias', 'roles'].forEach(t => {
+      if (tabId === 'remoto' && !puedeMarcarRemoto()) tabId = 'dashboard';
+      // Botones con permiso propio: conservan su clase y siguen ocultos para quien no lo tiene
+      const prefijo = btn => btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ')
+        : btn.classList.contains('solo-remoto') ? 'solo-remoto ' + (puedeMarcarRemoto() ? '' : 'hidden ') : '';
+      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias', 'roles', 'remoto'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         const btn = document.getElementById('tab-btn-' + t);
-        btn.className = (btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ') : '') + 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
+        btn.className = prefijo(btn) + 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
       });
       document.getElementById('tab-' + tabId).classList.remove('hidden');
       const activo = document.getElementById('tab-btn-' + tabId);
-      activo.className = (activo.classList.contains('solo-admin') ? 'solo-admin ' : '') + 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      activo.className = prefijo(activo) + 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      window.dispatchEvent(new CustomEvent('huellero:tab', { detail: tabId }));   // pestaña 10 enciende/apaga cámara y GPS
       if (tabId === 'tardanzas') renderizarTardanzas();
       if (tabId === 'validar') renderizarValidaciones();
       if (tabId === 'emergencias') renderizarEmergencias();
@@ -2698,6 +2705,11 @@ export function iniciarHuellero({ apiUrl }) {
     // Grupos de Django (usuario, no ficha del huellero): sirven para quien no marca en el huellero
     const GRUPO_ADMIN = 'HUELLERO ADMIN';
     const GRUPO_EMERGENCIAS = 'HUELLERO EMERGENCIAS';
+    // Marcación remota (pestaña 10). Quien está en este grupo y no es jefe (grupo "Huellero") ni admin
+    // entra directo a la pestaña 10 y no ve nada más.
+    const GRUPO_REMOTO = 'HUELLERO REMOTO';
+    const GRUPO_JEFE = 'HUELLERO';
+    const puedeMarcarRemoto = () => Boolean(sesion && (sesion.esAdmin || sesion.esRemoto));
     // Permisos especiales y visibilidad por usuario: vienen de Django (tipo_usuario y jefaturas_visibles
     // del colaborador vinculado al usuario, HU_EmpleadoBiometrico) a través de /HU_EmpleadoBiometrico/me/.
     const puedeSubirEmergencias = () => Boolean(sesion && (sesion.esAdmin || sesion.tipoUsuario === 'EMERGENCIAS'));
@@ -2813,9 +2825,12 @@ export function iniciarHuellero({ apiUrl }) {
         const jef = (u.area_id && typeof u.area_id === 'object') ? u.area_id.nombre : (u.area_id || '');
         JWT_TOKEN = data.access;
         const perfil = await leerPerfilHuellero();
-        const grupos = await leerGruposUsuario(u.id);
+        // Si el login ya trae los grupos (nombres u objetos con name) se usan; si no, se leen de /users/ y /groups/
+        const gruposToken = Array.isArray(u.groups) ? u.groups.map(g => normTxt(g && typeof g === 'object' ? g.name : g)).filter(x => x && !/^\d+$/.test(x)) : [];
+        const grupos = gruposToken.length ? gruposToken : await leerGruposUsuario(u.id);
         if (perfil.tipo_usuario === 'NORMAL' && grupos.includes(GRUPO_EMERGENCIAS)) perfil.tipo_usuario = 'EMERGENCIAS';
         sesion = {
+          userId: u.id ?? null,
           username: u.username || usuario,
           nombre: u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || usuario,
           jefatura: jef,
@@ -2825,9 +2840,11 @@ export function iniciarHuellero({ apiUrl }) {
                    PUESTOS_ADMIN.includes(normTxt(typeof u.puesto === 'object' && u.puesto ? u.puesto.nombre : u.puesto)) ||
                    perfil.tipo_usuario === 'ADMIN' || grupos.includes(GRUPO_ADMIN),
           tipoUsuario: perfil.tipo_usuario,
-          jefaturasVisibles: perfil.jefaturas_visibles || []
+          jefaturasVisibles: perfil.jefaturas_visibles || [],
+          esRemoto: grupos.includes(GRUPO_REMOTO)
         };
-        if (!sesion.esAdmin && !sesion.jefatura && !sesion.jefaturasVisibles.length) {
+        sesion.soloRemoto = sesion.esRemoto && !sesion.esAdmin && !grupos.includes(GRUPO_JEFE);
+        if (!sesion.esAdmin && !sesion.soloRemoto && !sesion.jefatura && !sesion.jefaturasVisibles.length) {
           mostrarLogin('Tu usuario no tiene jefatura (EU Área) asignada en Django. Pide a RRHH que la registre.');
           sesion = null; return;
         }
@@ -2835,7 +2852,7 @@ export function iniciarHuellero({ apiUrl }) {
         document.getElementById('login-clave').value = '';
         document.getElementById('pantalla-login').classList.add('hidden');
         aplicarRolEnPantalla();
-        await sincronizarDesdeApiJairo();
+        if (!sesion.soloRemoto) await sincronizarDesdeApiJairo();
       } catch (e) {
         mostrarLogin('No se pudo conectar con el servidor. Revisa la red.');
       } finally {
@@ -2850,6 +2867,14 @@ export function iniciarHuellero({ apiUrl }) {
         : `Jefatura <strong class="text-white">${escHtml(textoVisibilidad())}</strong>:${escHtml(sesion.nombre)} (${escHtml(sesion.username)}) · solo ve a sus colaboradores`;
       document.querySelectorAll('.solo-admin').forEach(el => el.classList.toggle('hidden', !sesion.esAdmin));
       document.querySelectorAll('.solo-emergencias').forEach(el => el.classList.toggle('hidden', !puedeSubirEmergencias()));
+      document.querySelectorAll('.solo-remoto').forEach(el => el.classList.toggle('hidden', !puedeMarcarRemoto()));
+      if (sesion.soloRemoto) {
+        // Personal que solo marca a distancia: sin menú, sin filtros, sin datos de otros colaboradores
+        document.getElementById('info-sesion').innerHTML = `Marcación remota: <strong class="text-white">${escHtml(sesion.nombre)} (${escHtml(sesion.username)})</strong>`;
+        ['barra-navegacion', 'bloque-reglas', 'estado-api-badge'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+        document.querySelectorAll('[onclick="sincronizarDesdeApiJairo()"]').forEach(el => el.classList.add('hidden'));
+        cambiarTab('remoto');
+      }
     }
 
     // Área de cada colaborador = campo "area" de su usuario en Django (/users/), por nombre completo
