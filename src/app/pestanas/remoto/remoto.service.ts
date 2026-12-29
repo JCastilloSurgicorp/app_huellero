@@ -26,6 +26,8 @@ interface Pagina<T> {
 
 /** Tope de páginas al leer la lista (quien tiene view_hu_marcacionremota recibe las de todos). */
 const MAX_PAGINAS = 20;
+/** En supervisión se leen más páginas (varios días de varias personas). */
+const MAX_PAGINAS_SUPERVISION = 100;
 
 /**
  * Marcación remota con foto y ubicación (pestaña 10). API de Jairo:
@@ -101,6 +103,38 @@ export class RemotoService {
     return todas
       .filter((m) => RemotoService.fechaLocal(m.fecha_servidor) === fechaIso && this.esMia(m))
       .sort((a, b) => String(a.fecha_servidor).localeCompare(String(b.fecha_servidor)));
+  }
+
+  /**
+   * Todas las marcaciones remotas entre dos fechas (pestaña 11 · Supervisión remota).
+   * Django solo entrega las de todos a quien tiene view_hu_marcacionremota; sin él, solo las propias.
+   */
+  async listar(desdeIso: string, hastaIso: string): Promise<MarcacionRemota[]> {
+    let url: string | null =
+      `${this.api}/HU_MarcacionRemota/?format=json&fecha_desde=${encodeURIComponent(desdeIso)}&fecha_hasta=${encodeURIComponent(hastaIso)}`;
+    const todas: MarcacionRemota[] = [];
+    for (let i = 0; url && i < MAX_PAGINAS_SUPERVISION; i++) {
+      const data: MarcacionRemota[] | Pagina<MarcacionRemota> = await firstValueFrom(
+        this.http.get<MarcacionRemota[] | Pagina<MarcacionRemota>>(url, { headers: this.headers() }),
+      );
+      if (Array.isArray(data)) {
+        todas.push(...data);
+        break;
+      }
+      todas.push(...(data.results ?? []));
+      url = data.next ? this.haciaApi(data.next) : null;
+    }
+    return todas
+      .filter((m) => {
+        const f = RemotoService.fechaLocal(m.fecha_servidor);
+        return f >= desdeIso && f <= hastaIso;
+      })
+      .sort((a, b) => String(b.fecha_servidor).localeCompare(String(a.fecha_servidor)));
+  }
+
+  /** ¿La marcación es del usuario de la sesión? (para avisar si falta el permiso de ver todas) */
+  esPropia(m: MarcacionRemota): boolean {
+    return this.esMia(m);
   }
 
   registrar(foto: Blob, latitud: number, longitud: number, precision: number): Promise<MarcacionRemota> {

@@ -1394,12 +1394,12 @@ export function iniciarHuellero({ apiUrl }) {
 
     function cambiarTab(tabId) {
       if (sesion && sesion.soloRemoto) tabId = 'remoto';
-      if (tabId === 'roles' && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
+      if ((tabId === 'roles' || tabId === 'supervision') && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
       if (tabId === 'remoto' && !puedeMarcarRemoto()) tabId = 'dashboard';
       // Botones con permiso propio: conservan su clase y siguen ocultos para quien no lo tiene
       const prefijo = btn => btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ')
         : btn.classList.contains('solo-remoto') ? 'solo-remoto ' + (puedeMarcarRemoto() ? '' : 'hidden ') : '';
-      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias', 'roles', 'remoto'].forEach(t => {
+      ['dashboard', 'empleados', 'horarios', 'asignacion', 'tardanzas', 'validar', 'reportes', 'emergencias', 'roles', 'remoto', 'supervision'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         const btn = document.getElementById('tab-btn-' + t);
         btn.className = prefijo(btn) + 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100';
@@ -2787,12 +2787,12 @@ export function iniciarHuellero({ apiUrl }) {
       }
     }
 
-    // Nombres (normalizados) de los grupos de Django del usuario. Si no se pueden leer, queda sin grupos.
+    // Nombres (normalizados) de los grupos de Django del usuario. null = Django no dejó leerlos.
     async function leerGruposUsuario(userId) {
-      if (!userId) return [];
+      if (!userId) return null;
       try {
         const res = await fetch(`${API_URL}/users/${userId}/?format=json`, { headers: headersAuth() });
-        if (!res.ok) return [];
+        if (!res.ok) return null;
         const ids = ((await res.json()).groups || []).map(g => {
           if (g && typeof g === 'object') return String(g.id ?? '');
           const m = String(g).match(/groups\/(\d+)/);
@@ -2803,7 +2803,7 @@ export function iniciarHuellero({ apiUrl }) {
         return grupos.filter(g => ids.includes(String(g.id))).map(g => normTxt(g.name));
       } catch (e) {
         console.warn('⚠️ No se pudieron leer los grupos del usuario.', e);
-        return [];
+        return null;
       }
     }
 
@@ -2827,7 +2827,8 @@ export function iniciarHuellero({ apiUrl }) {
         const perfil = await leerPerfilHuellero();
         // Si el login ya trae los grupos (nombres u objetos con name) se usan; si no, se leen de /users/ y /groups/
         const gruposToken = Array.isArray(u.groups) ? u.groups.map(g => normTxt(g && typeof g === 'object' ? g.name : g)).filter(x => x && !/^\d+$/.test(x)) : [];
-        const grupos = gruposToken.length ? gruposToken : await leerGruposUsuario(u.id);
+        const gruposLeidos = gruposToken.length ? gruposToken : await leerGruposUsuario(u.id);
+        const grupos = gruposLeidos || [];
         if (perfil.tipo_usuario === 'NORMAL' && grupos.includes(GRUPO_EMERGENCIAS)) perfil.tipo_usuario = 'EMERGENCIAS';
         sesion = {
           userId: u.id ?? null,
@@ -2844,6 +2845,12 @@ export function iniciarHuellero({ apiUrl }) {
           esRemoto: grupos.includes(GRUPO_REMOTO)
         };
         sesion.soloRemoto = sesion.esRemoto && !sesion.esAdmin && !grupos.includes(GRUPO_JEFE);
+        // Respaldo si Django no deja leer los grupos: quien no es staff ni admin, tiene ficha vinculada
+        // y no tiene jefaturas asignadas solo marca a distancia (nunca entra como jefatura de su área).
+        if (!gruposLeidos && !sesion.esAdmin && !u.is_staff && perfil.empleado_id && !sesion.jefaturasVisibles.length) {
+          sesion.esRemoto = true;
+          sesion.soloRemoto = true;
+        }
         if (!sesion.esAdmin && !sesion.soloRemoto && !sesion.jefatura && !sesion.jefaturasVisibles.length) {
           mostrarLogin('Tu usuario no tiene jefatura (EU Área) asignada en Django. Pide a RRHH que la registre.');
           sesion = null; return;

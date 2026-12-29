@@ -16,6 +16,7 @@ import { DialogoPublicarComponent } from './pestanas/emergencias/dialogo-publica
 import { ReportesComponent } from './pestanas/reportes/reportes.component';
 import { RolesComponent } from './pestanas/roles/roles.component';
 import { RemotoComponent } from './pestanas/remoto/remoto.component';
+import { SupervisionComponent } from './pestanas/supervision/supervision.component';
 import { ReglasComponent } from './layout/reglas/reglas.component';
 import { LoginComponent } from './layout/login/login.component';
 import { ModalImportacionComponent } from './layout/modal-importacion/modal-importacion.component';
@@ -39,6 +40,7 @@ import { ModalImportacionComponent } from './layout/modal-importacion/modal-impo
     ReportesComponent,
     RolesComponent,
     RemotoComponent,
+    SupervisionComponent,
     ReglasComponent,
     LoginComponent,
     ModalImportacionComponent,

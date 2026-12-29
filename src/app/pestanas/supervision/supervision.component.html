@@ -1,0 +1,121 @@
+<div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 class="text-sm font-extrabold text-slate-800">🛰️ Supervisión de marcaciones remotas</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Solo consulta: foto, hora del servidor y ubicación de cada marcación a distancia. No requiere aprobación;
+        lo que corresponda (sobretiempo, salida anticipada, marca faltante) sigue yendo a <strong>6. Por Validar</strong>.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2 text-xs">
+      <label class="flex flex-col gap-1 font-bold text-slate-600">Desde
+        <input type="date" [value]="desde()" (change)="cambiarDesde($any($event.target).value)"
+               class="px-2 py-1.5 rounded-lg border border-slate-300 font-normal text-slate-800">
+      </label>
+      <label class="flex flex-col gap-1 font-bold text-slate-600">Hasta
+        <input type="date" [value]="hasta()" (change)="cambiarHasta($any($event.target).value)"
+               class="px-2 py-1.5 rounded-lg border border-slate-300 font-normal text-slate-800">
+      </label>
+      <label class="flex flex-col gap-1 font-bold text-slate-600">Colaborador
+        <select [value]="persona()" (change)="persona.set($any($event.target).value)"
+                class="px-2 py-1.5 rounded-lg border border-slate-300 font-normal text-slate-800 min-w-44">
+          <option value="">Todos</option>
+          @for (p of personas(); track p) { <option [value]="p" [selected]="p === persona()">{{ p }}</option> }
+        </select>
+      </label>
+      <button type="button" (click)="cargar()" [disabled]="cargando()"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold disabled:opacity-50">
+        {{ cargando() ? 'Cargando…' : '🔄 Actualizar' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap gap-2 text-xs">
+    <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700"><strong>{{ resumen().total }}</strong> marcaciones</span>
+    <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700"><strong>{{ resumen().personas }}</strong> colaboradores</span>
+    @if (resumen().baja) {
+      <span class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+        ⚠️ <strong>{{ resumen().baja }}</strong> con ubicación poco precisa (más de 150 m) o sin ubicación
+      </span>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="text-xs px-3 py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">⚠️ {{ error() }}</p>
+  }
+  @if (soloPropias()) {
+    <p class="text-xs px-3 py-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+      ℹ️ Solo aparecen tus propias marcaciones. Para ver las de todos, tu usuario necesita el permiso
+      <strong>view_hu_marcacionremota</strong> (lo asigna Sistemas en el grupo "Huellero Admin").
+    </p>
+  }
+
+  <div class="overflow-x-auto border border-slate-200 rounded-lg">
+    <table class="w-full text-xs">
+      <thead class="bg-slate-50 text-slate-600">
+        <tr>
+          <th class="text-left px-3 py-2 font-bold">Foto</th>
+          <th class="text-left px-3 py-2 font-bold">Colaborador</th>
+          <th class="text-left px-3 py-2 font-bold">Fecha</th>
+          <th class="text-left px-3 py-2 font-bold">Hora (servidor)</th>
+          <th class="text-left px-3 py-2 font-bold">Marcación del día</th>
+          <th class="text-left px-3 py-2 font-bold">Precisión GPS</th>
+          <th class="text-left px-3 py-2 font-bold">Ubicación</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of filas(); track f.m.id) {
+          <tr class="border-t border-slate-100 hover:bg-slate-50">
+            <td class="px-3 py-2">
+              @if (f.m.foto) {
+                <button type="button" (click)="fotoGrande.set(f)" title="Ver foto" class="block">
+                  <img [src]="f.m.foto" alt="Foto de la marcación" loading="lazy"
+                       class="w-12 h-12 object-cover rounded-lg border border-slate-200">
+                </button>
+              } @else { <span class="text-slate-400">Sin foto</span> }
+            </td>
+            <td class="px-3 py-2 font-bold text-slate-800">{{ f.persona }}</td>
+            <td class="px-3 py-2 text-slate-700 whitespace-nowrap">{{ f.fecha }}</td>
+            <td class="px-3 py-2 text-slate-800 font-bold tabular-nums">{{ f.hora }}</td>
+            <td class="px-3 py-2 text-slate-700">{{ f.numero }}.ª · {{ f.etiqueta }}</td>
+            <td class="px-3 py-2 whitespace-nowrap">
+              @switch (f.calidad) {
+                @case ('buena') { <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">✓ ± {{ f.precision | number: '1.0-0' }} m</span> }
+                @case ('regular') { <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">± {{ f.precision | number: '1.0-0' }} m</span> }
+                @case ('baja') { <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">⚠️ ± {{ f.precision | number: '1.0-0' }} m</span> }
+                @default { <span class="text-slate-400">Sin dato</span> }
+              }
+            </td>
+            <td class="px-3 py-2 whitespace-nowrap">
+              @if (f.lat !== null && f.lng !== null) {
+                <a [href]="mapa(f)" target="_blank" rel="noopener" class="text-indigo-700 font-bold hover:underline">🗺️ Ver en mapa</a>
+                <span class="block text-[10px] text-slate-400 tabular-nums">{{ f.lat | number: '1.5-5' }}, {{ f.lng | number: '1.5-5' }}</span>
+              } @else { <span class="text-slate-400">—</span> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">
+            {{ cargando() ? 'Cargando marcaciones…' : 'No hay marcaciones remotas en estas fechas.' }}
+          </td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (fotoGrande(); as f) {
+  <div class="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" (click)="fotoGrande.set(null)">
+    <div class="bg-white rounded-2xl p-4 max-w-md w-full space-y-3" (click)="$event.stopPropagation()">
+      <img [src]="f.m.foto" alt="Foto de la marcación" class="w-full rounded-lg border border-slate-200">
+      <div class="text-xs text-slate-700 space-y-1">
+        <p class="font-extrabold text-slate-800 text-sm">{{ f.persona }}</p>
+        <p>{{ f.fecha }} · <strong class="tabular-nums">{{ f.hora }}</strong> · {{ f.numero }}.ª · {{ f.etiqueta }}</p>
+        @if (f.lat !== null && f.lng !== null) {
+          <p>Precisión ± {{ f.precision | number: '1.0-0' }} m ·
+            <a [href]="mapa(f)" target="_blank" rel="noopener" class="text-indigo-700 font-bold hover:underline">🗺️ Ver en mapa</a></p>
+        }
+      </div>
+      <button type="button" (click)="fotoGrande.set(null)" class="w-full px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Cerrar</button>
+    </div>
+  </div>
+}
