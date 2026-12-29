@@ -1203,6 +1203,7 @@ export function iniciarHuellero({ apiUrl }) {
 
     async function guardarNuevoEmpleado(e) {
       e.preventDefault();
+      if (!(sesion && sesion.esAdmin)) return;   // solo administradores registran colaboradores
       const dni = document.getElementById('emp-dni').value.trim();
       const nombres = document.getElementById('emp-nombres').value.trim();
       const apellidos = document.getElementById('emp-apellidos').value.trim();
@@ -1265,6 +1266,7 @@ export function iniciarHuellero({ apiUrl }) {
 
     async function guardarNuevoHorario(e) {
       e.preventDefault();
+      if (!(sesion && sesion.esAdmin)) return;   // solo administradores crean turnos
       const cod = document.getElementById('hor-codigo').value.trim();
       const nom = document.getElementById('hor-nombre').value.trim();
       const hEnt = document.getElementById('hor-entrada').value + ':00';
@@ -1353,6 +1355,7 @@ export function iniciarHuellero({ apiUrl }) {
 
     // No se borra: se marca activo=false para conservar su historial de asistencia
     async function desactivarEmpleado() {
+      if (!(sesion && sesion.esAdmin)) return;
       const emp = empleados.find(x => x.id === empleadoEditandoId);
       if (!emp) return;
       if (!confirm(`¿Desactivar a ${emp.apellidos}, ${emp.nombres} (DNI ${emp.dni})?\n\nDejará de aparecer en el tablero y la programación. Su historial de asistencia se conserva y se puede reactivar desde Django.`)) return;
@@ -1394,7 +1397,8 @@ export function iniciarHuellero({ apiUrl }) {
 
     function cambiarTab(tabId) {
       if (sesion && sesion.soloRemoto) tabId = 'remoto';
-      if ((tabId === 'roles' || tabId === 'supervision') && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
+      // Solo administradores: registrar colaboradores (2), crear turnos (3), roles (9) y supervisión remota (11)
+      if (['empleados', 'horarios', 'roles', 'supervision'].includes(tabId) && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
       if (tabId === 'remoto' && !puedeMarcarRemoto()) tabId = 'dashboard';
       // Botones con permiso propio: conservan su clase y siguen ocultos para quien no lo tiene
       const prefijo = btn => btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ')
@@ -3214,7 +3218,7 @@ export function iniciarHuellero({ apiUrl }) {
       });
       filas.push([]);
       filas.push(['Turnos válidos:', horarios.map(h => `${h.codigo}=${h.hora_entrada.slice(0, 5)}-${h.hora_salida.slice(0, 5)}`).join('  ')]);
-      filas.push(['Celda vacía = turno base. Si necesitas un horario que no está, créalo primero en la pestaña 3.']);
+      filas.push(['Celda vacía = turno base. Si necesitas un horario que no está, pide al administrador que lo cree (pestaña 3).']);
       descargarCSV(`PROGRAMACION_${jef.replace(/[^A-Z0-9]/gi, '_')}_${mes}_${dias[0].anio}.csv`, cab, filas);
     }
 
@@ -3230,7 +3234,7 @@ export function iniciarHuellero({ apiUrl }) {
       if (mRango) {
         const ent = `${mRango[1].padStart(2, '0')}:${mRango[2]}`, sal = `${mRango[3].padStart(2, '0')}:${mRango[4]}`;
         const h = horarios.find(x => x.hora_entrada.slice(0, 5) === ent && x.hora_salida.slice(0, 5) === sal);
-        return h ? { cod: h.codigo } : { error: `no existe un turno ${ent}-${sal} (créalo en la pestaña 3)` };
+        return h ? { cod: h.codigo } : { error: `no existe un turno ${ent}-${sal} (pide al administrador que lo cree en la pestaña 3)` };
       }
       if (/^(DESCANSO|VACACIONES|FERIADO|LICENCIA|DESCANSO MEDICO|DM|PERMISO|LIBRE)$/.test(v)) return { cod: '', ignorado: true };
       return { error: `valor no reconocido "${valor}"` };
