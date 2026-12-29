@@ -185,7 +185,7 @@ export function iniciarHuellero({ apiUrl }) {
     // la última marca desde 1 h antes de la hora de salida (si no hay, la última desde 3 h antes = salida anticipada).
     // Las demás marcas quedan como observación.
     // El refrigerio se descuenta automático (1 h) solo a los turnos que lo tienen asignado. Aplica a todos.
-    const REGLA_2_MARCAS = { desde: '2026-12-01', hasta: '2026-12-31', rangoMin: 60 };
+    const REGLA_2_MARCAS = { desde: '2026-12-01', hasta: '2027-01-31', rangoMin: 60 };   // prorrogada a enero 2027; 4 marcas desde el 01/02/2027
     const enRegla2Marcas = f => Boolean(f) && f >= REGLA_2_MARCAS.desde && f <= REGLA_2_MARCAS.hasta;
 
     function clasificar2Marcas(o, hor) {
