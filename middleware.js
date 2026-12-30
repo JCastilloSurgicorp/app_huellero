@@ -1,5 +1,5 @@
 // Middleware de Vercel: solo actúa si se abre la app directo en *.vercel.app.
-// En appsurgicorperu.com la API ya la resuelve el Worker de Cloudflare (IIS) y esto no interviene.
+// En appsurgicorperu.com la API ya la resuelve el Worker de Cloudflare (/cloud → droplet) y esto no interviene.
 // Reenvía las rutas de la API a BACKEND_URL (Vercel -> Settings -> Environment Variables).
 import { next, rewrite } from '@vercel/functions';
 

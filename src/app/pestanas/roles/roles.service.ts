@@ -51,7 +51,10 @@ export class RolesService {
   /** Django arma "next" con su propia dirección: se reescribe hacia la API de la app. */
   private haciaApi(url: string): string {
     const u = new URL(url, location.href);
-    return this.api + u.pathname + u.search;
+    // En la nube el enlace ya viene con /cloud: no se repite
+    const prefijo = new URL(this.api, location.href).pathname.replace(/\/+$/, '');
+    const ruta = prefijo && u.pathname.startsWith(prefijo + '/') ? u.pathname.slice(prefijo.length) : u.pathname;
+    return this.api + ruta + u.search;
   }
 
   private async leerTodo<T>(endpoint: string): Promise<T[]> {

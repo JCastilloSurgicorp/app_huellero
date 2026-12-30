@@ -19,9 +19,11 @@ export function iniciarHuellero({ apiUrl }) {
   iniciado = true;
     // La URL de la API llega desde src/environments (vacía = mismo dominio desde el que se abre la app).
     const API_URL = (apiUrl || location.origin).replace(/\/+$/, '');
-    // Django arma los enlaces de paginación ("next") con su propia dirección; se reescriben hacia API_URL
+    // Django arma los enlaces de paginación ("next") con su propia dirección; se reescriben hacia API_URL.
+    // En la nube ya vienen con /cloud: no se repite.
+    const PREFIJO_API = new URL(API_URL, location.href).pathname.replace(/\/+$/, '');
     function urlHaciaApi(u) {
-      try { const x = new URL(u, location.href); return API_URL + x.pathname + x.search; } catch (e) { return u; }
+      try { const x = new URL(u, location.href); const ruta = PREFIJO_API && x.pathname.startsWith(PREFIJO_API + '/') ? x.pathname.slice(PREFIJO_API.length) : x.pathname; return API_URL + ruta + x.search; } catch (e) { return u; }
     }
     let avisoVacaciones = '';   // se muestra en la cabecera si no se pudieron leer
     let JWT_TOKEN = '';   // se obtiene al iniciar sesión con el usuario de cada jefe (sin claves en el código)
@@ -2935,7 +2937,6 @@ export function iniciarHuellero({ apiUrl }) {
     async function cargarVacacionesDesdeDjango() {
       avisoVacaciones = '';
       try {
-        // El servidor local las trae de la nube, donde ahora trabaja la app de Vacaciones
         const lista = await leerTodoDjango('SolicitudVacaciones');
         const mapa = {};
         lista.forEach(s => {
