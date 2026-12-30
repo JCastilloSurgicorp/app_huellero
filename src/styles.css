@@ -12,7 +12,7 @@ app-root {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  opacity: 0.13;
+  opacity: 0.25;
   pointer-events: none;
 }
 
@@ -25,7 +25,7 @@ app-root {
   height: 120px;
   background: linear-gradient(to bottom, transparent, rgba(79, 70, 229, 0.35));
   border-bottom: 2px solid rgba(79, 70, 229, 0.8);
-  animation: fondo-lector 16s ease-in-out infinite alternate;
+  animation: fondo-lector 12s ease-in-out infinite alternate;
 }
 
 @keyframes fondo-lector {
