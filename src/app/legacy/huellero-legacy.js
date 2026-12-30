@@ -23,6 +23,10 @@ export function iniciarHuellero({ apiUrl }) {
     function urlHaciaApi(u) {
       try { const x = new URL(u, location.href); return API_URL + x.pathname + x.search; } catch (e) { return u; }
     }
+    // Vacaciones ya trabaja en la nube (droplet + Supabase). El resto del Huellero sigue en el servidor local.
+    const API_NUBE = `${API_URL}/cloud`;
+    let TOKEN_NUBE = '';  // sesión de la nube: se obtiene al ingresar, con el mismo usuario y contraseña
+    let avisoVacaciones = '';
     let JWT_TOKEN = '';   // se obtiene al iniciar sesión con el usuario de cada jefe (sin claves en el código)
 
     // Catálogo de Razones Sociales (se reemplaza en vivo con /Empresa/ de Django)
@@ -460,7 +464,7 @@ export function iniciarHuellero({ apiUrl }) {
       const estilos = {
         cargando: ['bg-slate-500/20 text-slate-300 border-slate-500/40', '● Actualizando…'],
         ok: ['bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-             `● Conectado · ${empleados.length} colab. · actualizado ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}`],
+             `● Conectado · ${empleados.length} colab. · actualizado ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}${avisoVacaciones}`],
         error: ['bg-rose-500/20 text-rose-300 border-rose-500/40', sinPermisoHuellero
           ? '● Tu usuario no tiene el permiso "Huellero" en Django · pídelo a RRHH / Sistemas'
           : '● Sin conexión con Django · revisa la red y presiona Actualizar']
@@ -2770,12 +2774,12 @@ export function iniciarHuellero({ apiUrl }) {
     function leerSesionGuardada() {
       try {
         const s = JSON.parse(sessionStorage.getItem('huellero_sesion') || 'null');
-        if (s && s.token && s.sesion) { JWT_TOKEN = s.token; sesion = s.sesion; return true; }
+        if (s && s.token && s.sesion) { JWT_TOKEN = s.token; TOKEN_NUBE = s.tokenNube || ''; sesion = s.sesion; return true; }
       } catch (e) {}
       return false;
     }
     function guardarSesion() {
-      try { sessionStorage.setItem('huellero_sesion', JSON.stringify({ token: JWT_TOKEN, sesion })); } catch (e) {}
+      try { sessionStorage.setItem('huellero_sesion', JSON.stringify({ token: JWT_TOKEN, tokenNube: TOKEN_NUBE, sesion })); } catch (e) {}
     }
     function mostrarLogin(mensaje) {
       document.getElementById('pantalla-login').classList.remove('hidden');
@@ -2823,6 +2827,49 @@ export function iniciarHuellero({ apiUrl }) {
       }
     }
 
+    function pedirToken(base, usuario, clave) {
+      return fetch(`${base}/api/token/?format=json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ username: usuario, password: clave }),
+        signal: AbortSignal.timeout(20000)
+      });
+    }
+    // Login de la nube: si falla se puede trabajar igual, solo faltan las vacaciones
+    async function ingresarEnNube(usuario, clave) {
+      try {
+        const res = await pedirToken(API_NUBE, usuario, clave);
+        return { data: res.ok ? await res.json() : null, rechazada: res.status === 401 };
+      } catch (e) { return { data: null, rechazada: false }; }
+    }
+    // Hay usuarios con una contraseña distinta en cada servidor. Si uno acepta la sesión del otro basta con una;
+    // si no, la pantalla de ingreso pide la segunda contraseña.
+    async function aceptaSesion(url, token) {
+      try {
+        const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' } });
+        return res.status !== 401;
+      } catch (e) { return false; }
+    }
+    let nubePendiente = null;     // { usuario, data }: ya entró a la nube, falta la contraseña del servidor local
+    let pideClaveNube = false;    // ya entró al servidor local, falta la contraseña de la nube
+
+    async function entrarAlTablero() {
+      pideClaveNube = false;
+      guardarSesion();
+      document.getElementById('login-clave').value = '';
+      document.getElementById('login-clave').required = true;
+      document.getElementById('pantalla-login').classList.add('hidden');
+      aplicarRolEnPantalla();
+      if (!sesion.soloRemoto) await sincronizarDesdeApiJairo();
+    }
+    function pedirSegundaClave(mensaje, opcional) {
+      const campo = document.getElementById('login-clave');
+      campo.value = '';
+      campo.required = !opcional;
+      mostrarLogin(mensaje);
+      campo.focus();
+    }
+
     async function iniciarSesion(ev) {
       ev.preventDefault();
       const usuario = document.getElementById('login-usuario').value.trim();
@@ -2830,13 +2877,29 @@ export function iniciarHuellero({ apiUrl }) {
       const btn = document.getElementById('login-btn');
       btn.disabled = true; btn.textContent = 'Ingresando…';
       try {
-        const res = await fetch(`${API_URL}/api/token/?format=json`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ username: usuario, password: clave })
-        });
-        if (!res.ok) { mostrarLogin('Usuario o contraseña incorrectos.'); return; }
-        const data = await res.json();
+        if (pideClaveNube && sesion && normTxt(usuario) === normTxt(sesion.username)) {
+          if (clave) {
+            const { data: nube } = await ingresarEnNube(usuario, clave);
+            if (!nube) { pedirSegundaClave('La nube no aceptó esa contraseña. Es la misma de Caja Chica. Puedes dejarla vacía para entrar sin ver vacaciones.', true); return; }
+            TOKEN_NUBE = nube.access;
+          }
+          await entrarAlTablero();
+          return;
+        }
+        pideClaveNube = false;
+        const previa = nubePendiente && normTxt(nubePendiente.usuario) === normTxt(usuario) ? nubePendiente.data : null;
+        nubePendiente = null;
+        const [res, nube] = await Promise.all([pedirToken(API_URL, usuario, clave),
+          previa ? { data: previa, rechazada: false } : ingresarEnNube(usuario, clave)]);
+        if (!res.ok && !(nube.data && await aceptaSesion(`${API_URL}/HU_EmpleadoBiometrico/me/?format=json`, nube.data.access))) {
+          if (!nube.data) { mostrarLogin('Usuario o contraseña incorrectos.'); return; }
+          nubePendiente = { usuario, data: nube.data };
+          pedirSegundaClave(previa ? 'El servidor local no aceptó esa contraseña. Intenta de nuevo.'
+            : 'Contraseña de la nube correcta. Ahora escribe la que usabas antes en el Huellero (servidor local).', false);
+          return;
+        }
+        const data = res.ok ? await res.json() : nube.data;
+        TOKEN_NUBE = nube.data ? nube.data.access : '';
         const u = data.user || {};
         const jef = (u.area_id && typeof u.area_id === 'object') ? u.area_id.nombre : (u.area_id || '');
         JWT_TOKEN = data.access;
@@ -2871,11 +2934,13 @@ export function iniciarHuellero({ apiUrl }) {
           mostrarLogin('Tu usuario no tiene jefatura (EU Área) asignada en Django. Pide a RRHH que la registre.');
           sesion = null; return;
         }
-        guardarSesion();
-        document.getElementById('login-clave').value = '';
-        document.getElementById('pantalla-login').classList.add('hidden');
-        aplicarRolEnPantalla();
-        if (!sesion.soloRemoto) await sincronizarDesdeApiJairo();
+        if (!TOKEN_NUBE && nube.rechazada && !sesion.soloRemoto &&
+            !(await aceptaSesion(`${API_NUBE}/SolicitudVacaciones/?format=json&top=1`, JWT_TOKEN))) {
+          pideClaveNube = true;
+          pedirSegundaClave('Para ver las vacaciones escribe ahora tu contraseña de la nube (la misma de Caja Chica). Puedes dejarla vacía para entrar sin verlas.', true);
+          return;
+        }
+        await entrarAlTablero();
       } catch (e) {
         mostrarLogin('No se pudo conectar con el servidor. Revisa la red.');
       } finally {
@@ -2931,9 +2996,25 @@ export function iniciarHuellero({ apiUrl }) {
       return cand.length === 1 ? cand[0] : null;
     }
 
+    async function leerVacacionesNube() {
+      const todo = [];
+      let consulta = '?format=json&top=1000';
+      while (consulta) {
+        // Sin sesión de la nube se intenta con la del servidor local
+        const res = await fetch(`${API_NUBE}/SolicitudVacaciones/${consulta}`,
+          { headers: { 'Authorization': `Bearer ${TOKEN_NUBE || JWT_TOKEN}`, 'Accept': 'application/json' } });
+        if (!res.ok) throw Object.assign(new Error(`SolicitudVacaciones: HTTP ${res.status}`), { estado: res.status });
+        const data = await res.json();
+        todo.push(...(data.results || []));
+        consulta = data.next ? new URL(data.next, location.href).search : null;
+      }
+      return todo;
+    }
+
     async function cargarVacacionesDesdeDjango() {
+      avisoVacaciones = '';
       try {
-        const lista = await leerTodoDjango('SolicitudVacaciones');
+        const lista = await leerVacacionesNube();
         const mapa = {};
         lista.forEach(s => {
           const est = s.estado_solicitud && typeof s.estado_solicitud === 'object' ? Object.keys(s.estado_solicitud)[0] : String(s.estado_solicitud || '');
@@ -2948,7 +3029,11 @@ export function iniciarHuellero({ apiUrl }) {
           }
         });
         mapaVacaciones = mapa;
-      } catch (e) { console.warn('⚠️ SolicitudVacaciones no disponible para este usuario: no se muestran vacaciones.', e); }
+      } catch (e) {
+        avisoVacaciones = ' · ⚠️ sin vacaciones: ' + (e.estado === 401 ? 'cierra sesión y vuelve a ingresar'
+          : e.estado === 403 ? 'tu usuario no tiene permiso para verlas' : 'la nube no respondió');
+        console.warn('⚠️ SolicitudVacaciones no disponible: no se muestran vacaciones.', e);
+      }
     }
 
     // ===================== SUB-ÁREAS PROPIAS DEL HUELLERO (HU_SubArea) =====================

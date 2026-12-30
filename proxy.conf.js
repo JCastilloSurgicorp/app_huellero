@@ -7,7 +7,7 @@ console.log(`[proxy] API -> ${target}`);
 
 module.exports = [
   {
-    context: ['/api/', '/HU_', '/Empresa', '/EU_', '/users', '/groups', '/SolicitudVacaciones'],
+    context: ['/api/', '/HU_', '/Empresa', '/EU_', '/users', '/groups', '/cloud'],
     target,
     secure: false,
     changeOrigin: true,
