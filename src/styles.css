@@ -5,3 +5,38 @@
 app-root {
   display: block;
 }
+
+/* Mismo motivo del login. Va detrás de todo (z-index -1) y no recibe clics */
+.fondo-tablero {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.fondo-tablero img { width: 100%; height: 100%; object-fit: cover; }
+
+.fondo-tablero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(to bottom, transparent, rgba(79, 70, 229, 0.35));
+  border-bottom: 2px solid rgba(79, 70, 229, 0.8);
+  animation: fondo-lector 16s ease-in-out infinite alternate;
+}
+
+@keyframes fondo-lector {
+  from { transform: translateY(-120px); }
+  to { transform: translateY(100vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fondo-tablero::after { display: none; }
+}
+
+@media print {
+  .fondo-tablero { display: none; }
+}
