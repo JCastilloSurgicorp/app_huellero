@@ -1,17 +1,39 @@
-<form onsubmit="iniciarSesion(event)" class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm space-y-4">
-  <div>
-    <h2 class="text-lg font-extrabold text-slate-900">Control de Asistencia</h2>
-    <p class="text-xs text-slate-500">Ingresa con tu usuario y contraseña de los aplicativos Surgicorp (Django).</p>
+<!-- Los id y el onsubmit los usa la lógica de legacy/huellero-legacy.js -->
+<div class="login-fondo" aria-hidden="true"><img src="fondo-login.svg" alt="" /></div>
+
+<div class="login-tarjeta">
+  <div class="login-cabecera">
+    <img src="logo-surgicorp.png" alt="Surgicorp" class="login-logo" />
+    <h2>Control de Asistencia</h2>
+    <p>Ingrese sus credenciales para acceder a su cuenta</p>
   </div>
-  <div id="login-mensaje" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"></div>
-  <div>
-    <label class="text-xs font-bold block mb-1">Usuario</label>
-    <input id="login-usuario" type="text" required autocomplete="username" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-  </div>
-  <div>
-    <label class="text-xs font-bold block mb-1">Contraseña</label>
-    <input id="login-clave" type="password" required autocomplete="current-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
-  </div>
-  <button id="login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow">Ingresar</button>
-  <p class="text-[11px] text-slate-400">Jefaturas ven solo a sus colaboradores. RRHH y Gerencia ven todo.</p>
-</form>
+
+  <form onsubmit="iniciarSesion(event)" class="login-formulario">
+    <div>
+      <label for="login-usuario">Usuario</label>
+      <div class="login-campo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+        <input id="login-usuario" type="text" required autocomplete="username" autocapitalize="none" placeholder="Ingrese su usuario" />
+      </div>
+    </div>
+
+    <div>
+      <label for="login-clave">Contraseña</label>
+      <div class="login-campo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+        <input id="login-clave" [type]="verClave ? 'text' : 'password'" required autocomplete="current-password" placeholder="Ingrese su contraseña" />
+        <button type="button" class="login-ojo" (click)="verClave = !verClave" [attr.aria-label]="verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+            @if (verClave) { <path d="M2 2l20 20" /> }
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="login-mensaje" role="alert" class="login-error hidden"></div>
+    <button id="login-btn" type="submit" class="login-boton">Ingresar</button>
+  </form>
+
+  <p class="login-pie">Jefaturas ven solo a sus colaboradores. RRHH y Gerencia ven todo.<br />© Surgicorp · Surgery For Life</p>
+</div>

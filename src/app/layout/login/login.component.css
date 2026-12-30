@@ -1,0 +1,172 @@
+/* Login: misma estructura que la app de Vacaciones, con los colores del Huellero */
+#pantalla-login {
+  overflow-y: auto;
+  background: #0b1023;
+}
+
+.login-fondo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.login-fondo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Línea del lector que recorre la huella */
+.login-fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(to bottom, transparent, rgba(103, 232, 249, 0.16));
+  border-bottom: 2px solid rgba(103, 232, 249, 0.55);
+  animation: login-lector 7s ease-in-out infinite alternate;
+}
+
+@keyframes login-lector {
+  from { transform: translateY(-120px); }
+  to { transform: translateY(100vh); }
+}
+
+.login-tarjeta {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 2.25rem 2.5rem 1.75rem;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(165, 180, 252, 0.35);
+  animation: login-subir 0.5s ease-out;
+}
+
+@keyframes login-subir {
+  from { opacity: 0; transform: translateY(30px); }
+}
+
+.login-cabecera { margin-bottom: 1.6rem; text-align: center; }
+.login-logo { height: 80px; max-width: 260px; margin: 0 auto 0.5rem; object-fit: contain; }
+.login-cabecera h2 { font-size: 1.25rem; font-weight: 800; color: #1e1b4b; }
+.login-cabecera p { margin-top: 0.15rem; font-size: 0.82rem; color: #4f46e5; }
+
+.login-formulario { display: flex; flex-direction: column; gap: 1.1rem; }
+
+.login-formulario label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #334155;
+}
+
+.login-campo { position: relative; }
+
+.login-campo svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.login-campo > svg {
+  position: absolute;
+  top: 50%;
+  left: 0.9rem;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+
+.login-campo input {
+  width: 100%;
+  padding: 0.75rem 2.8rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 1rem; /* con menos de 16px el iPhone acerca la pantalla al escribir */
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.login-campo input:focus {
+  border-color: #4f46e5;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+}
+
+.login-ojo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  color: #64748b;
+}
+
+.login-ojo:hover { color: #4f46e5; }
+
+.login-error {
+  padding: 0.7rem 1rem;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  background: #fff1f2;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #be123c;
+}
+
+.login-error.hidden { display: none; }
+
+.login-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5, #3730a3);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fff;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.login-boton:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4); }
+.login-boton:disabled { cursor: wait; opacity: 0.8; }
+
+.login-boton:disabled::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: login-girar 0.7s linear infinite;
+}
+
+@keyframes login-girar {
+  to { transform: rotate(360deg); }
+}
+
+.login-boton:focus-visible,
+.login-ojo:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+
+.login-pie { margin-top: 1.3rem; text-align: center; font-size: 0.72rem; line-height: 1.5; color: #64748b; }
+
+@media (max-width: 480px) {
+  .login-tarjeta { padding: 1.75rem 1.5rem 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-fondo::after { display: none; }
+  .login-tarjeta { animation: none; }
+}
