@@ -33,8 +33,37 @@ app-root {
   to { transform: translateY(100vh); }
 }
 
+/* Huella del encabezado: el centro de la del fondo, con su misma línea del lector */
+.huella-cabecera {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.huella-cabecera img { width: 100%; height: 100%; }
+
+.huella-cabecera::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  background: linear-gradient(to bottom, transparent, rgba(79, 70, 229, 0.3));
+  border-bottom: 2px solid rgba(79, 70, 229, 0.8);
+  animation: huella-lector 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes huella-lector {
+  from { transform: translateY(-10px); }
+  to { transform: translateY(50px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fondo-tablero::after { display: none; }
+  .fondo-tablero::after, .huella-cabecera::after { display: none; }
 }
 
 @media print {
