@@ -19,7 +19,7 @@ export const config = {
     '/EU_Oficina/:path*',
     '/users/:path*',
     '/groups/:path*',
-    '/cloud/:path*',
+    '/SolicitudVacaciones/:path*',
   ],
 };
 
