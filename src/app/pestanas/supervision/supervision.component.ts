@@ -6,6 +6,16 @@ import { MarcacionRemota, RemotoService } from '../remoto/remoto.service';
 
 const ORDEN = ['Ingreso', 'Inicio de refrigerio', 'Fin de refrigerio', 'Salida'];
 
+/** A quién puede ver la sesión (lo pone el script del Huellero al abrir la pestaña 11). */
+interface EquipoSupervision {
+  todos: boolean;
+  usuarios: string[];
+  nombres: string[];
+}
+
+const normTxt = (s: unknown) =>
+  String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+
 export interface FilaSupervision {
   m: MarcacionRemota;
   persona: string;
@@ -21,7 +31,7 @@ export interface FilaSupervision {
 }
 
 /**
- * Pestaña 11 · Supervisión remota (solo administradores).
+ * Pestaña 11 · Supervisión remota. El administrador ve a todos; cada jefatura solo a sus colaboradores.
  * Lista las marcaciones a distancia con foto, ubicación y precisión del GPS. Es solo de consulta:
  * la marcación remota no pasa por validación de la jefatura (lo que corresponda sigue yendo a "Por Validar").
  */
@@ -42,9 +52,27 @@ export class SupervisionComponent implements OnInit, OnDestroy {
   readonly marcaciones = signal<MarcacionRemota[]>([]);
   readonly cargada = signal(false);
   readonly fotoGrande = signal<FilaSupervision | null>(null);
+  /** Sin dato aún = nadie (nunca se muestra de más). */
+  readonly equipo = signal<EquipoSupervision>({ todos: false, usuarios: [], nombres: [] });
+  readonly esJefatura = computed(() => !this.equipo().todos);
+
+  /** Marcaciones que la sesión puede ver: todas (administrador) o solo las de su equipo (jefatura). */
+  readonly visibles = computed(() => {
+    const eq = this.equipo();
+    if (eq.todos) return this.marcaciones();
+    const ids = new Set(eq.usuarios);
+    const nombres = eq.nombres.map((n) => new Set(n.split(' ')));
+    return this.marcaciones().filter((m) => {
+      const id = SupervisionComponent.usuarioId(m);
+      if (id && ids.has(id)) return true;
+      // Respaldo por nombre: todas las palabras del nombre de la marcación están en la ficha (mín. 2)
+      const t = normTxt(m.nombre_usuario).split(' ').filter(Boolean);
+      return t.length >= 2 && nombres.some((p) => t.every((x) => p.has(x)));
+    });
+  });
 
   readonly filasTodas = computed<FilaSupervision[]>(() => {
-    const lista = this.marcaciones().map((m) => this.aFila(m));
+    const lista = this.visibles().map((m) => this.aFila(m));
     // Número de marcación del día por persona, en orden de hora
     const grupos = new Map<string, FilaSupervision[]>();
     lista.forEach((f) => {
@@ -77,11 +105,19 @@ export class SupervisionComponent implements OnInit, OnDestroy {
   /** Si todo lo que llega es del propio usuario, puede faltar el permiso view_hu_marcacionremota. */
   readonly soloPropias = computed(() => {
     const ms = this.marcaciones();
-    return ms.length > 0 && ms.every((m) => this.servicio.esPropia(m));
+    return !this.esJefatura() && ms.length > 0 && ms.every((m) => this.servicio.esPropia(m));
   });
 
+  /** Id del usuario de Django de la marcación (llega como id, enlace /users/N/ u objeto). */
+  static usuarioId(m: MarcacionRemota): string {
+    const u = m.usuario as { id?: number } | string | number | null | undefined;
+    if (u && typeof u === 'object') return u.id != null ? String(u.id) : '';
+    const s = String(u ?? '');
+    return /^\d+$/.test(s) ? s : (s.match(/users\/(\d+)/)?.[1] ?? '');
+  }
+
   private readonly alCambiarTab = (ev: Event) => {
-    if ((ev as CustomEvent<string>).detail === 'supervision' && !this.cargada()) void this.cargar();
+    if ((ev as CustomEvent<string>).detail === 'supervision') void this.cargar();   // siempre: el equipo puede haber cambiado
   };
 
   ngOnInit(): void {
@@ -112,6 +148,8 @@ export class SupervisionComponent implements OnInit, OnDestroy {
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set('');
+    const eq = (window as unknown as { huelleroEquipo?: EquipoSupervision }).huelleroEquipo;
+    if (eq) this.equipo.set(eq);
     try {
       this.marcaciones.set(await this.servicio.listar(this.desde(), this.hasta()));
       this.cargada.set(true);

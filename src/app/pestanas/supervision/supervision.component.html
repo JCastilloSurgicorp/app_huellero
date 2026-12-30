@@ -6,6 +6,9 @@
         Solo consulta: foto, hora del servidor y ubicación de cada marcación a distancia. No requiere aprobación;
         lo que corresponda (sobretiempo, salida anticipada, marca faltante) sigue yendo a <strong>6. Por Validar</strong>.
       </p>
+      @if (esJefatura()) {
+        <p class="text-xs text-indigo-700 mt-1">👥 Ves solo las marcaciones remotas de los colaboradores de tu jefatura.</p>
+      }
     </div>
     <div class="flex flex-wrap items-end gap-2 text-xs">
       <label class="flex flex-col gap-1 font-bold text-slate-600">Desde

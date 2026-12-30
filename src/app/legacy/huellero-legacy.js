@@ -616,6 +616,7 @@ export function iniciarHuellero({ apiUrl }) {
           tiene_huella_registrada: e.tiene_huella_registrada,
           activo: e.activo,
           sub_area: idDe(e.sub_area),
+          usuario_id: idDe(e.usuario_id ?? e.usuario),   // usuario de Django vinculado (pestaña 11: marcaciones remotas de su equipo)
           // Área = solo la sub-área propia del Huellero (HU_SubArea); ya no se usa el campo "area" de Usuarios Extendidos
           area_texto: e.nombre_sub_area || nombreSubArea(idDe(e.sub_area)) || ''
         })).sort((a, b) => a.apellidos.localeCompare(b.apellidos));
@@ -1397,8 +1398,8 @@ export function iniciarHuellero({ apiUrl }) {
 
     function cambiarTab(tabId) {
       if (sesion && sesion.soloRemoto) tabId = 'remoto';
-      // Solo administradores: registrar colaboradores (2), crear turnos (3), roles (9) y supervisión remota (11)
-      if (['empleados', 'horarios', 'roles', 'supervision'].includes(tabId) && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
+      // Solo administradores: registrar colaboradores (2), crear turnos (3) y roles (9). La 11 la ven también las jefaturas (solo su equipo)
+      if (['empleados', 'horarios', 'roles'].includes(tabId) && !(sesion && sesion.esAdmin)) tabId = 'dashboard';
       if (tabId === 'remoto' && !puedeMarcarRemoto()) tabId = 'dashboard';
       // Botones con permiso propio: conservan su clase y siguen ocultos para quien no lo tiene
       const prefijo = btn => btn.classList.contains('solo-admin') ? 'solo-admin ' + (sesion && sesion.esAdmin ? '' : 'hidden ')
@@ -1411,6 +1412,7 @@ export function iniciarHuellero({ apiUrl }) {
       document.getElementById('tab-' + tabId).classList.remove('hidden');
       const activo = document.getElementById('tab-btn-' + tabId);
       activo.className = prefijo(activo) + 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      if (tabId === 'supervision') window.huelleroEquipo = equipoSupervision();   // a quién puede ver en la pestaña 11
       window.dispatchEvent(new CustomEvent('huellero:tab', { detail: tabId }));   // pestaña 10 enciende/apaga cámara y GPS
       if (tabId === 'tardanzas') renderizarTardanzas();
       if (tabId === 'validar') renderizarValidaciones();
@@ -2740,6 +2742,16 @@ export function iniciarHuellero({ apiUrl }) {
       // Filtro por área solo si se pudo leer el área de los usuarios (/users/); si no, queda la jefatura completa
       if (v.areas && (subAreasCatalogo.length || Object.keys(areaTextoPorNombre).length)) return v.areas.some(a => normTxt(a) === normTxt(e.area_texto));
       return true;
+    }
+    // Pestaña 11: el administrador ve todas las marcaciones remotas; la jefatura solo las de sus colaboradores
+    // (los mismos que ve en las demás pestañas), por usuario vinculado o, si falta, por nombre.
+    function equipoSupervision() {
+      if (!sesion || sesion.esAdmin) return { todos: true, usuarios: [], nombres: [] };
+      return {
+        todos: false,
+        usuarios: empleados.map(e => e.usuario_id).filter(x => x != null).map(String),
+        nombres: empleados.map(e => normTxt(`${e.nombres} ${e.apellidos}`)).filter(Boolean)
+      };
     }
     function textoVisibilidad() {
       const v = visibilidadSesion();
