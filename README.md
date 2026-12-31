@@ -61,6 +61,17 @@ Reglas mientras dure la fase 1:
 - Si agregas una función que se llama desde una plantilla, agrégala también al `Object.assign(window, …)`
   del final de `huellero-legacy.js`.
 
+## Carga de datos y caché
+
+Al entrar, la app pide todo a la vez y en páginas de 1000 filas (`&top=1000`).
+
+- **Catálogos** (`Empresa`, `EU_*`, `HU_SubArea` y los tipos de validación): se guardan 7 días en `localStorage`
+  (`src/app/legacy/cache-catalogos.js`). El botón **Actualizar catálogos** los vuelve a leer antes de ese plazo.
+- **Turnos** (`HU_HorarioTurno`): también se guardan, pero se piden siempre, porque una hora vieja calcularía mal
+  las tardanzas. La copia solo cubre la espera o un fallo.
+- **Colaboradores y movimientos**: nunca se guardan en el navegador (tienen DNI). Los trae **Actualizar datos**.
+- **Vacaciones**: `GET /SolicitudVacaciones/aprobadas/`. Si el servidor no tiene esa ruta usa el listado completo.
+
 ## Permisos (Django)
 
 Al iniciar sesión, el front consulta `GET /HU_EmpleadoBiometrico/me/`. Responde según el colaborador

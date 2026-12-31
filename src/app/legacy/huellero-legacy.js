@@ -11,6 +11,7 @@
 //   - Los mensajes de error ya no muestran la IP interna del servidor.
 //   - emeSeleccionarPeriodo(): el select de periodo ya no asigna una variable interna.
 /* eslint-disable */
+import { guardarEnCache, leerDeCache } from './cache-catalogos.js';
 
 let iniciado = false;
 
@@ -429,20 +430,43 @@ export function iniciarHuellero({ apiUrl }) {
       };
     }
 
-    async function sincronizarDesdeApiJairo() {
-      generar52Semanas(Number(document.getElementById('cal-anio').value || 2026));
+    // Un segundo clic en "Actualizar datos" espera la carga que ya está en marcha, salvo que se haya iniciado otra sesión
+    let sincronizacionEnCurso = null;
+    function sincronizarDesdeApiJairo() {
+      if (sincronizacionEnCurso && sincronizacionEnCurso.token === JWT_TOKEN) return sincronizacionEnCurso.promesa;
+      const esta = { token: JWT_TOKEN };
+      sincronizacionEnCurso = esta;
+      esta.promesa = cargarDatos().finally(() => { if (sincronizacionEnCurso === esta) sincronizacionEnCurso = null; });
+      return esta.promesa;
+    }
+
+    async function cargarDatos() {
+      const anio = Number(document.getElementById('cal-anio').value || 2026);
+      generar52Semanas(anio);
       if (!JWT_TOKEN) { mostrarLogin(); return; }
       if (sesion && sesion.soloRemoto) return;   // solo marca a distancia: no carga datos de nadie
+      aplicarHorarios(leerDeCache('HU_HorarioTurno') || []);   // mientras llegan los de Django
       renderizarTodo();
-      // Orden importante: catálogos → horarios → colaboradores → asistencias
       estadoConexion('cargando');
       try {
-        await Promise.all([cargarEmpresasDesdeDjango(), cargarOficinasDesdeDjango(), cargarCatalogosEU(), cargarAreasTextoDesdeUsuarios(), cargarSubAreasDesdeDjango()]);
-        await cargarHorariosDesdeDjango();
-        await cargarEmpleadosDesdeDjango();
-        await Promise.all([cargarAsistenciasDesdeDjango(), cargarVacacionesDesdeDjango(), cargarValidacionesDesdeDjango(), cargarEmergenciasDesdeDjango()]);
+        // Todo se pide a la vez, pero se aplica en orden: catálogos → horarios → colaboradores → movimientos
+        const pedir = p => { p.catch(() => {}); return p; };   // el error se trata al aplicar cada lista
+        const pedidos = {
+          empleados: pedir(leerTodoDjango('HU_EmpleadoBiometrico')),
+          asistencias: pedir(leerTodoDjango('HU_RegistroAsistencia')),
+          vacaciones: pedir(leerVacacionesAprobadas()),
+          validaciones: pedir(leerTodoDjango('HU_ValidacionJornada')),
+          emergencias: pedir(leerTodoDjango('HU_CronogramaEmergencia')),
+          asignaciones: pedir(leerTodoDjango('HU_AsignacionTurno', `&fecha_year=${anio}`))
+        };
+        await Promise.all([cargarEmpresasDesdeDjango(), cargarOficinasDesdeDjango(), cargarCatalogosEU(), cargarSubAreasDesdeDjango(), cargarHorariosDesdeDjango()]);
+        await cargarEmpleadosDesdeDjango(pedidos.empleados);
         aniosAsignacionCargados.clear();
-        await cargarAsignacionesDesdeDjango(Number(document.getElementById('cal-anio').value || 2026));
+        await Promise.all([
+          cargarAsistenciasDesdeDjango(pedidos.asistencias), cargarVacacionesDesdeDjango(pedidos.vacaciones),
+          cargarValidacionesDesdeDjango(pedidos.validaciones), cargarEmergenciasDesdeDjango(pedidos.emergencias),
+          cargarAsignacionesDesdeDjango(anio, pedidos.asignaciones)
+        ]);
         estadoConexion(empleadosDesdeDjango ? 'ok' : 'error');
       } catch (err) {
         estadoConexion('error');
@@ -450,10 +474,45 @@ export function iniciarHuellero({ apiUrl }) {
       poblarSelectoresEmpresaYSede();
       renderizarTodo();
       // Migraciones de una sola vez (solo con IDs reales de Django para no cruzar colaboradores)
-      if (empleadosDesdeDjango) {
+      if (empleadosDesdeDjango && Object.keys(turnosLocalesPendientes).length) {
         await subirTurnosLocalesPendientes();
         renderizarTodo();
       }
+    }
+
+    // ===================== CATÁLOGOS GUARDADOS EN EL NAVEGADOR (7 días, ver cache-catalogos.js) =====================
+    const CATALOGOS = ['Empresa', 'EU_Oficina', 'EU_Area', 'EU_Puesto', 'HU_SubArea'];
+
+    async function leerCatalogo(endpoint, forzar = false) {
+      const guardado = forzar ? null : leerDeCache(endpoint);
+      if (guardado) return guardado;
+      const lista = await leerTodoDjango(endpoint);
+      guardarEnCache(endpoint, lista);
+      return lista;
+    }
+
+    // Botón "Actualizar catálogos": vuelve a leerlos de Django sin esperar los 7 días. Si uno falla queda el que había.
+    async function actualizarCatalogos() {
+      const boton = document.getElementById('btn-catalogos');
+      if (!JWT_TOKEN) { mostrarLogin(); return; }
+      if (boton.disabled) return;
+      const texto = boton.textContent;
+      boton.disabled = true;
+      boton.textContent = '⏳ Actualizando…';
+      const nombres = [...CATALOGOS, 'HU_HorarioTurno', 'tipos de validación'];
+      const pedidos = await Promise.allSettled([
+        ...CATALOGOS.map(e => leerCatalogo(e, true)), leerCatalogo('HU_HorarioTurno', true), leerTiposValidacion(true)
+      ]);
+      await Promise.all([cargarEmpresasDesdeDjango(), cargarOficinasDesdeDjango(), cargarCatalogosEU(), cargarSubAreasDesdeDjango()]);
+      const turnos = pedidos[CATALOGOS.length];
+      if (turnos.status === 'fulfilled') aplicarHorarios(turnos.value);
+      poblarSelectoresEmpresaYSede();
+      renderizarTodo();
+      // 403: ese usuario nunca pudo leer ese catálogo, no es una falla
+      const fallidos = nombres.filter((n, i) => pedidos[i].status === 'rejected' && !/HTTP 403/.test(String(pedidos[i].reason && pedidos[i].reason.message)));
+      boton.textContent = fallidos.length ? '⚠️ Catálogos incompletos' : '✅ Catálogos al día';
+      if (fallidos.length) console.warn('⚠️ Catálogos que no se pudieron actualizar:', fallidos.join(', '));
+      setTimeout(() => { boton.textContent = texto; boton.disabled = false; }, 2500);
     }
 
     // Indicador de conexión en la cabecera: estado real y hora de la última actualización
@@ -475,8 +534,9 @@ export function iniciarHuellero({ apiUrl }) {
 
     // Lee todas las páginas de un endpoint DRF (sigue el enlace "next")
     let sinPermisoHuellero = false; // 403 al leer colaboradores: al usuario le falta el grupo "Huellero" en Django
+    const FILAS_POR_PAGINA = 1000;  // máximo que acepta Django; sin "top" manda de 60 en 60
     async function leerTodoDjango(endpoint, params = '') {
-      let url = `${API_URL}/${endpoint}/?format=json${params}`;
+      let url = `${API_URL}/${endpoint}/?format=json&top=${FILAS_POR_PAGINA}${params}`;
       const todo = [];
       while (url) {
         const res = await fetch(url, { headers: headersAuth() });
@@ -499,9 +559,9 @@ export function iniciarHuellero({ apiUrl }) {
     }
 
     // Turnos por día desde HU_AsignacionTurno (un año a la vez, con el filtro fecha_year de Jairo)
-    async function cargarAsignacionesDesdeDjango(anio) {
+    async function cargarAsignacionesDesdeDjango(anio, pedido) {
       try {
-        const lista = await leerTodoDjango('HU_AsignacionTurno', `&fecha_year=${anio}`);
+        const lista = await (pedido || leerTodoDjango('HU_AsignacionTurno', `&fecha_year=${anio}`));
         Object.keys(mapaTurnosFecha).forEach(k => {
           if (k.split('_')[1].startsWith(`${anio}-`)) { delete mapaTurnosFecha[k]; delete mapaAsignacionId[k]; }
         });
@@ -584,7 +644,7 @@ export function iniciarHuellero({ apiUrl }) {
     // Razones Sociales en vivo desde /Empresa/ (SURGICORP, BIOPRO, MCKINSEY, RR MEDICAL)
     async function cargarEmpresasDesdeDjango() {
       try {
-        const lista = await leerListaDjango('Empresa');
+        const lista = await leerCatalogo('Empresa');
         if (lista.length) empresasCatalogo = lista.map(x => ({ id: x.id, nombre: String(x.empresa || '').trim() })).filter(x => x.nombre);
       } catch (e) { console.warn('⚠️ Empresa no disponible, se usa catálogo local.', e); }
     }
@@ -592,15 +652,15 @@ export function iniciarHuellero({ apiUrl }) {
     // Sedes en vivo desde /EU_Oficina/ (Caminitos, Batallón)
     async function cargarOficinasDesdeDjango() {
       try {
-        const lista = await leerListaDjango('EU_Oficina');
+        const lista = await leerCatalogo('EU_Oficina');
         if (lista.length) oficinasCatalogo = lista.map(x => ({ id: x.id, nombre: x.nombre })).sort((a, b) => a.id - b.id);
       } catch (e) { console.warn('⚠️ EU_Oficina no disponible, se usa catálogo local.', e); }
     }
 
     // Colaboradores en vivo desde HU_EmpleadoBiometrico
-    async function cargarEmpleadosDesdeDjango() {
+    async function cargarEmpleadosDesdeDjango(pedido) {
       try {
-        const lista = await leerTodoDjango('HU_EmpleadoBiometrico');
+        const lista = await (pedido || leerTodoDjango('HU_EmpleadoBiometrico'));
         empleados = lista.filter(e => e.activo !== false).map(e => ({
           id: e.id,
           dni: String(e.dni || '').trim(),
@@ -634,10 +694,10 @@ export function iniciarHuellero({ apiUrl }) {
     }
 
     // Marcaciones en vivo desde HU_RegistroAsistencia
-    async function cargarAsistenciasDesdeDjango() {
+    async function cargarAsistenciasDesdeDjango(pedido) {
       try {
         const idsVisibles = new Set(empleados.map(e => e.id));
-        const lista = (await leerTodoDjango('HU_RegistroAsistencia'))
+        const lista = (await (pedido || leerTodoDjango('HU_RegistroAsistencia')))
           .filter(a => (sesion && sesion.esAdmin) || idsVisibles.has(Number(a.empleado)));
         // Lo que se ve es exactamente lo que hay en Django (ya no se borra nada automáticamente al abrir la página)
         asistencias = lista
@@ -703,14 +763,19 @@ export function iniciarHuellero({ apiUrl }) {
       if (valSede) formSede.value = valSede;
     }
 
-    // Lee los turnos guardados en Django (HU_HorarioTurno) para que no se pierdan al presionar F5
+    // Lee los turnos guardados en Django (HU_HorarioTurno) para que no se pierdan al presionar F5.
+    // Siempre se piden: con una hora vieja se calcularían mal las tardanzas. La copia guardada solo cubre la espera o un fallo.
     async function cargarHorariosDesdeDjango() {
+      try { aplicarHorarios(await leerCatalogo('HU_HorarioTurno', true)); }
+      catch (e) { console.warn('⚠️ HU_HorarioTurno no disponible, se usan los turnos que ya estaban.', e); }
+    }
+
+    let horariosAplicados = '';   // no vuelve a dibujar todo si Django devuelve los mismos turnos
+    function aplicarHorarios(listaDjango) {
       try {
-        const res = await fetch(`${API_URL}/HU_HorarioTurno/?format=json`, { headers: headersAuth() });
-        if (!res.ok) return;
-        const data = await res.json();
-        const lista = (data.results || data || []).filter(h => h.activo !== false);
-        if (!lista.length) return;
+        const lista = listaDjango.filter(h => h.activo !== false);
+        const huella = JSON.stringify(lista);
+        if (!lista.length || huella === horariosAplicados) return;
 
         const mapeados = lista.map(h => {
           // El nombre en Django tiene el formato: "T7 - Turno Ext. 01 (-01Hrs) (08:00-16:00 | Refrig. 1:00h)"
@@ -747,9 +812,10 @@ export function iniciarHuellero({ apiUrl }) {
           if (nuevo) e.horario = nuevo.id;
         });
 
+        horariosAplicados = huella;
         actualizarSelectoresMasivos();
         renderizarTodo();
-      } catch (e) {}
+      } catch (e) { console.warn('⚠️ No se pudieron aplicar los turnos.', e); }
     }
 
     // Reconstruye los desplegables del asignador masivo con todos los turnos (incluye T7, T8...)
@@ -1711,9 +1777,9 @@ export function iniciarHuellero({ apiUrl }) {
       return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
     };
 
-    async function cargarEmergenciasDesdeDjango() {
+    async function cargarEmergenciasDesdeDjango(pedido) {
       try {
-        const lista = await leerTodoDjango('HU_CronogramaEmergencia');
+        const lista = await (pedido || leerTodoDjango('HU_CronogramaEmergencia'));
         cronogramasEmergencia = lista.map(c => {
           let datos = c.datos;
           if (typeof datos === 'string') { try { datos = JSON.parse(datos); } catch (e) { datos = null; } }
@@ -2107,18 +2173,27 @@ export function iniciarHuellero({ apiUrl }) {
       TRABAJO_ACREDITADO: 'bg-emerald-100 text-emerald-800'
     };
 
-    async function cargarValidacionesDesdeDjango() {
+    // Tipos de validación que acepta Django (se guardan con los catálogos)
+    async function leerTiposValidacion(forzar = false) {
+      let tipos = forzar ? null : leerDeCache('tipos_validacion');
+      if (!tipos) {
+        const res = await fetch(`${API_URL}/HU_ValidacionJornada/?format=json`, { method: 'OPTIONS', headers: headersAuth() });
+        if (!res.ok) throw new Error(`tipos de validación: HTTP ${res.status}`);
+        const ops = (((await res.json()).actions || {}).POST || {}).tipo;
+        tipos = ((ops && ops.choices) || []).map(c => c.value);
+        guardarEnCache('tipos_validacion', tipos);
+      }
+      if (tipos.length) tiposValidacion = new Set(tipos);
+    }
+
+    async function cargarValidacionesDesdeDjango(pedido) {
       try {
-        const lista = await leerTodoDjango('HU_ValidacionJornada');
+        const lista = await (pedido || leerTodoDjango('HU_ValidacionJornada'));
         const mapa = {};
         lista.forEach(v => { const emp = idDe(v.empleado); if (emp && v.fecha && v.tipo) mapa[claveVal(emp, v.fecha, v.tipo)] = { ...v, empleado: emp }; });
         mapaValidaciones = mapa;
         validacionesDisponibles = true;
-        try {
-          const res = await fetch(`${API_URL}/HU_ValidacionJornada/?format=json`, { method: 'OPTIONS', headers: headersAuth() });
-          const ops = (((await res.json()).actions || {}).POST || {}).tipo;
-          if (ops && Array.isArray(ops.choices) && ops.choices.length) tiposValidacion = new Set(ops.choices.map(c => c.value));
-        } catch (e) { /* sin metadatos: quedan los dos tipos originales */ }
+        try { await leerTiposValidacion(); } catch (e) { /* sin metadatos: quedan los dos tipos originales */ }
       } catch (e) {
         validacionesDisponibles = false;
         console.warn('⚠️ HU_ValidacionJornada no disponible (¿permiso del grupo Huellero?).', e);
@@ -2742,8 +2817,8 @@ export function iniciarHuellero({ apiUrl }) {
       if (!sesion || sesion.esAdmin) return true;
       const v = visibilidadSesion();
       if (!v.jefaturas.some(j => (j.id != null && String(j.id) === String(e.id_area)) || (j.nombre && normTxt(j.nombre) === normTxt(e.nombre_area)))) return false;
-      // Filtro por área solo si se pudo leer el área de los usuarios (/users/); si no, queda la jefatura completa
-      if (v.areas && (subAreasCatalogo.length || Object.keys(areaTextoPorNombre).length)) return v.areas.some(a => normTxt(a) === normTxt(e.area_texto));
+      // Filtro por área solo si se pudieron leer las sub-áreas; si no, queda la jefatura completa
+      if (v.areas && subAreasCatalogo.length) return v.areas.some(a => normTxt(a) === normTxt(e.area_texto));
       return true;
     }
     // Pestaña 11: el administrador ve todas las marcaciones remotas; la jefatura solo las de sus colaboradores
@@ -2761,7 +2836,6 @@ export function iniciarHuellero({ apiUrl }) {
       return v.jefaturas.map(j => j.nombre || `Jefatura ${j.id}`).join(', ') + (v.areas ? ` · ${v.areas.join(', ')}` : '');
     }
     let sesion = null;              // { username, nombre, jefatura, area, puesto, esAdmin }
-    let areaTextoPorNombre = {};    // "NOMBRES APELLIDOS" normalizado → área del usuario Django (ej. ALMACÉN INSTRUMENTALES)
 
     function normTxt(s) {
       return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -2898,22 +2972,8 @@ export function iniciarHuellero({ apiUrl }) {
         // Personal que solo marca a distancia: sin menú, sin filtros, sin datos de otros colaboradores
         document.getElementById('info-sesion').innerHTML = `Marcación remota: <strong class="text-white">${escHtml(sesion.nombre)} (${escHtml(sesion.username)})</strong>`;
         ['barra-navegacion', 'bloque-reglas', 'estado-api-badge'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
-        document.querySelectorAll('[onclick="sincronizarDesdeApiJairo()"]').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('[onclick="sincronizarDesdeApiJairo()"], #btn-catalogos').forEach(el => el.classList.add('hidden'));
         cambiarTab('remoto');
-      }
-    }
-
-    // Área de cada colaborador = campo "area" de su usuario en Django (/users/), por nombre completo
-    async function cargarAreasTextoDesdeUsuarios() {
-      try {
-        const lista = await leerTodoDjango('users');
-        areaTextoPorNombre = {};
-        lista.forEach(u => {
-          const area = String(u.area || '').trim();
-          if (area) areaTextoPorNombre[normTxt(`${u.first_name || ''} ${u.last_name || ''}`)] = area;
-        });
-      } catch (e) {
-        console.warn('⚠️ /users/ no disponible para este usuario: la columna Área queda vacía.', e);
       }
     }
 
@@ -2934,21 +2994,35 @@ export function iniciarHuellero({ apiUrl }) {
       return cand.length === 1 ? cand[0] : null;
     }
 
-    async function cargarVacacionesDesdeDjango() {
+    async function leerVacacionesAprobadas() {
+      try {
+        return await leerTodoDjango('SolicitudVacaciones/aprobadas');
+      } catch (e) {
+        if (!/HTTP 404/.test(String(e && e.message))) throw e;
+        // Servidor sin esa ruta: se arma desde el listado completo, que pesa mucho más
+        return (await leerTodoDjango('SolicitudVacaciones')).map(s => ({
+          fullname: s.usuario_id && typeof s.usuario_id === 'object' ? s.usuario_id.fullname : s.usuario_id,
+          fecha_inicio: s.fecha_inicio, fecha_final: s.fecha_final, tipo: s.tipo_solicitud,
+          estado: s.estado_solicitud && typeof s.estado_solicitud === 'object' ? Object.keys(s.estado_solicitud)[0] : String(s.estado_solicitud || '')
+        }));
+      }
+    }
+
+    async function cargarVacacionesDesdeDjango(pedido) {
       avisoVacaciones = '';
       try {
-        const lista = await leerTodoDjango('SolicitudVacaciones');
+        const lista = await (pedido || leerVacacionesAprobadas());
         const mapa = {};
+        const porNombre = new Map();   // cada persona tiene varias solicitudes: se busca una sola vez
         lista.forEach(s => {
-          const est = s.estado_solicitud && typeof s.estado_solicitud === 'object' ? Object.keys(s.estado_solicitud)[0] : String(s.estado_solicitud || '');
-          if (!ESTADOS_VAC_OK.includes(est) || !s.fecha_inicio || !s.fecha_final) return;
-          const u = s.usuario_id;
-          const emp = empleadoPorNombreCompleto(u && typeof u === 'object' ? u.fullname : u);
+          if (!ESTADOS_VAC_OK.includes(s.estado) || !s.fecha_inicio || !s.fecha_final) return;
+          if (!porNombre.has(s.fullname)) porNombre.set(s.fullname, empleadoPorNombreCompleto(s.fullname));
+          const emp = porNombre.get(s.fullname);
           if (!emp) return;
           const d = new Date(`${s.fecha_inicio}T12:00:00`), fin = new Date(`${s.fecha_final}T12:00:00`);
           for (let i = 0; d <= fin && i < 400; i++, d.setDate(d.getDate() + 1)) {
             const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            mapa[`${emp.id}_${f}`] = { estado: est, tipo: s.tipo_solicitud };
+            mapa[`${emp.id}_${f}`] = { estado: s.estado, tipo: s.tipo };
           }
         });
         mapaVacaciones = mapa;
@@ -2963,9 +3037,9 @@ export function iniciarHuellero({ apiUrl }) {
     const idDe = v => (v && typeof v === 'object') ? Number(v.id) : (v == null || v === '' ? null : Number(v));
     const nombreSubArea = id => (subAreasCatalogo.find(s => s.id === id) || {}).nombre || '';
 
-    async function cargarSubAreasDesdeDjango() {
+    async function cargarSubAreasDesdeDjango(forzar = false) {
       try {
-        subAreasCatalogo = (await leerTodoDjango('HU_SubArea'))
+        subAreasCatalogo = (await leerCatalogo('HU_SubArea', forzar))
           .map(s => ({ id: s.id, nombre: s.nombre, id_area: idDe(s.id_area), activo: s.activo !== false }))
           .sort((a, b) => a.nombre.localeCompare(b.nombre));
       } catch (e) { console.warn('⚠️ HU_SubArea no disponible.', e); }
@@ -2999,7 +3073,7 @@ export function iniciarHuellero({ apiUrl }) {
         });
         if (!resp.ok) { alert(`⚠️ Django no creó la sub-área (HTTP ${resp.status}): ${(await resp.text()).slice(0, 200)}`); return; }
         const nueva = await resp.json();
-        await cargarSubAreasDesdeDjango();
+        await cargarSubAreasDesdeDjango(true);
         poblarSubAreasForm(nueva.id);
       } catch (err) { alert('⚠️ No se pudo conectar con Django. La sub-área no se creó.'); }
     }
@@ -3007,7 +3081,7 @@ export function iniciarHuellero({ apiUrl }) {
     // Jefaturas y puestos desde los catálogos de Django (EU_Area / EU_Puesto)
     async function cargarCatalogosEU() {
       // Se cargan por separado: si un catálogo no tiene permiso (403) el otro igual se usa
-      const [areas, puestos] = await Promise.allSettled([leerTodoDjango('EU_Area'), leerTodoDjango('EU_Puesto')]);
+      const [areas, puestos] = await Promise.allSettled([leerCatalogo('EU_Area'), leerCatalogo('EU_Puesto')]);
       if (areas.status === 'fulfilled' && areas.value.length) areasCatalogo = areas.value.map(a => ({ id: a.id, nombre: a.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
       else if (areas.status === 'rejected') console.warn('⚠️ EU_Area no disponible.', areas.reason);
       if (puestos.status === 'fulfilled' && puestos.value.length) puestosCatalogo = puestos.value.map(p => ({ id: p.id, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
@@ -3380,6 +3454,7 @@ export function iniciarHuellero({ apiUrl }) {
     })();
 
   Object.assign(window, {
+    actualizarCatalogos,
     accionValidacion,
     actualizarBadgeValidar,
     actualizarSelectoresMasivos,
@@ -3402,7 +3477,6 @@ export function iniciarHuellero({ apiUrl }) {
     cambiarTurnoFecha,
     cancelarEdicionEmpleado,
     cancelarEdicionHorario,
-    cargarAreasTextoDesdeUsuarios,
     cargarAsignacionesDesdeDjango,
     cargarAsistenciasDesdeDjango,
     cargarCatalogosEU,
